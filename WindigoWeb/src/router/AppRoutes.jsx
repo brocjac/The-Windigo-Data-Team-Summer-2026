@@ -22,6 +22,7 @@ const ZamboniSchedule = lazy(() => import('../pages/Maintenance/ZamboniSchedule'
 const ZamboniMaintenance = lazy(() => import('../pages/Maintenance/ZamboniMaintenance'))
 const GasUsageForm = lazy(() => import('../pages/Billing/GasUsageForm'))
 const ElectricityUsageForm = lazy(() => import('../pages/Billing/ElectricityUsageForm'))
+const DataManagement = lazy(() => import('../pages/DataManagement'))
 
 function PageLoading() {
   return (
@@ -68,6 +69,7 @@ function AppRoutes() {
             <Route path="/maintenance/zamboni/maintenance" element={<ZamboniMaintenance />} />
             <Route path="/billing/gas" element={<GasUsageForm />} />
             <Route path="/billing/electricity" element={<ElectricityUsageForm />} />
+            <Route path="/data-management" element={<DataManagement/>}/>
           </Route>
         </Routes>
       </Suspense>
