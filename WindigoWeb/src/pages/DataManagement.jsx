@@ -28,10 +28,14 @@ function DataManagement() {
         </option>
       </select>
 
-      <DynamicTable
-        config={tableConfigs[selectedTable]}
-        formType={selectedTable}
-      />
+      {tableConfigs[selectedTable] ? (
+        <DynamicTable
+          config={tableConfigs[selectedTable]}
+          formType={selectedTable}
+        />
+      ) : (
+        <p>No configuration exists for {selectedTable}.</p>
+      )}
     </div>
   );
 }

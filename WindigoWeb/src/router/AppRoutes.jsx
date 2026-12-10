@@ -61,6 +61,7 @@ function AppRoutes() {
             <Route path="/building-info/ice-depth" element={<IceDepthForm />} />
             <Route path="/building-info/maintenance" element={<MaintenanceForm />} />
             <Route path="/building-info/rink-temperature" element={<RinkTemperatureForm />} />
+            <Route path="/building-info/rink-temperature/:id" element={<RinkTemperatureForm />} />
             <Route path="/building-info/billing" element={<BillingForms />} />
             <Route path="/maintenance/hvac" element={<HVACMaintenance />} />
             <Route path="/maintenance/ice" element={<IceMaintenance />} />

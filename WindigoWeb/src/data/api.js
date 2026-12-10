@@ -61,6 +61,30 @@ async function apiPost(endpoint, data) {
   return response.json()
 }
 
+export async function updateRinkTempHumidity(id, reading) {
+  const response = await fetch(
+    `/api/RinkTempHumidity/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token")}`
+      },
+      body: JSON.stringify(reading)
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to update rink reading.");
+  }
+
+  if (response.status === 204) {
+    return;
+  }
+
+  return await response.json();
+}
+
 export const getRinkTempHumidity = () =>
     apiGet('RinkTempHumidity')
 

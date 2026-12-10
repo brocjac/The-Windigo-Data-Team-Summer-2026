@@ -8,8 +8,17 @@ function DynamicTable({config, formType}){
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  console.log("DynamicTable config:", config);
+  console.log("DynamicTable formType:", formType);
+
   //fetch records
   useEffect(() => {
+    if (!config?.endpoint) {
+      setLoading(false);
+      setError("Table configuration is missing.");
+      return;
+    }
+
     const controller = new AbortController();
 
     const loadRecords = async () => {
@@ -46,7 +55,7 @@ function DynamicTable({config, formType}){
     loadRecords();
 
     return () => controller.abort();
-  }, [config.endpoint]);
+  }, [config?.endpoint]);
 
   // Navigate to existing Add form
   const handleAdd = () => {
@@ -89,6 +98,10 @@ function DynamicTable({config, formType}){
       setError(error.message);
     }
   };
+
+  if (!config) {
+    return <p>Error: No table configuration was provided.</p>;
+  }
 
   return (
   <div className="page">

@@ -4,6 +4,7 @@ venv/
 env/
 obj/
 bin/
+node_modules/
 database_scripts.ps1
 # Python cache
 __pycache__/
