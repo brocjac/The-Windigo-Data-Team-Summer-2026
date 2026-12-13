@@ -3,8 +3,7 @@ import DynamicTable from "../components/DynamicTable";
 import { tableConfigs } from "../config/tableConfig";
 
 function DataManagement() {
-  const [selectedTable, setSelectedTable] =
-    useState("rinkTemperature");
+  const [selectedTable, setSelectedTable] = useState("rinkTemperature", "iceDepth");
 
   return (
     <div className="page">

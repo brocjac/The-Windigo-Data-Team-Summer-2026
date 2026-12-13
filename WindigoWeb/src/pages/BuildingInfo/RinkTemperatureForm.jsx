@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from "react-router-dom";
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../components/FormCard'
-import {getRinkTempHumidity, addRinkTempHumidity, updateRinkTempHumidity} from '../../data/api'
+import {rinkTempHumidity} from '../../data/api'
 
 function RinkTemperatureForm() {
   const {id} = useParams();
@@ -28,7 +28,7 @@ function RinkTemperatureForm() {
     setStatus('');
     setErrors({});
 
-    getRinkTempHumidity()
+    rinkTempHumidity.getAll()
       .then((data) => {
         if (!active) return;
 
@@ -89,21 +89,21 @@ function RinkTemperatureForm() {
       }
 
       if (isEditing) {
-        await updateRinkTempHumidity(id, {
+        await rinkTempHumidity.update(id, {
           ...newReading,
           rinkTempHumidityId: Number(id)
         });
 
         setStatus('Reading updated successfully.');
       } else {
-        await addRinkTempHumidity(newReading);
+        await rinkTempHumidity.add(newReading);
 
         setStatus('Reading saved successfully.');
       }
     }
     catch (error) {
       try {
-        const updatedReadings = await getRinkTempHumidity();
+        const updatedReadings = await rinkTempHumidity.getAll();
         setReadings(updatedReadings);
       } catch (error) {
         console.error('Failed to refresh readings:', error);

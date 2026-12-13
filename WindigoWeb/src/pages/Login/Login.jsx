@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import FormCard from '../../components/FormCard'
-import { useNavigate } from 'react-router-dom'
 import { loginWorker } from '../../data/api'
 import { useAuth } from '../../context/AuthContext'
 
@@ -21,9 +20,6 @@ function Login() {
         email: form.email.trim(),
         password: form.password
       })
-
-      localStorage.setItem('token', result.token)
-      localStorage.setItem('worker', JSON.stringify(result.worker))
 
       setStatus('Login successful.')
 

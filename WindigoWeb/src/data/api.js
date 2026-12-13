@@ -1,179 +1,110 @@
 const API_URL = "http://localhost:5028/api";
 
-async function apiGet(endpoint) {
-  const token = localStorage.getItem('token')
+export async function apiRequest(
+  controller,
+  method = "GET",
+  id = null,
+  data = null
+) {
+  const token = localStorage.getItem("token");
 
-  const response = await fetch(`${API_URL}/${endpoint}`, {
+  const url = id !== null
+    ? `${API_URL}/${controller}/${encodeURIComponent(id)}`
+    : `${API_URL}/${controller}`;
+
+  const response = await fetch(url, {
+    method,
     headers: {
-      ...(token && {
-        Authorization: `Bearer ${token}`
-      })
-    }
-  })
-
-  if (response.status === 401) {
-    window.dispatchEvent(new Event('auth:expired'))
-    throw new Error('Session expired')
-  }
-
-  if (!response.ok) {
-    throw new Error(`API request failed: ${response.status}`)
-  }
-
-  if (!response.ok) {
-    const text = await response.text()
-    console.error('API response:', text)
-
-    throw new Error(
-      `API request failed: ${response.status} - ${text}`
-    )
-  }
-
-  return response.json()
-}
-
-async function apiPost(endpoint, data) {
-  const token = localStorage.getItem('token')
-
-  const response = await fetch(`${API_URL}/${endpoint}`, {
-    method: 'POST',
-
-    headers: {
-      'Content-Type': 'application/json',
-
+      "Content-Type": "application/json",
       ...(token && {
         Authorization: `Bearer ${token}`
       })
     },
+    body: data !== null ? JSON.stringify(data) : undefined
+  });
 
-    body: JSON.stringify(data)
-  })
-
-  if (!response.ok) {
-    const text = await response.text()
-    console.error('API response:', text)
-
-    throw new Error(
-      `API request failed: ${response.status} - ${text}`
-    )
+  if (
+    response.status === 401 &&
+    controller !== "Auth/login" &&
+    controller !== "Auth/register"
+  ) {
+    window.dispatchEvent(new Event("auth:expired"));
+    throw new Error("Session expired");
   }
 
-  return response.json()
-}
-
-export async function updateRinkTempHumidity(id, reading) {
-  const response = await fetch(
-    `/api/RinkTempHumidity/${encodeURIComponent(id)}`,
-    {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`
-      },
-      body: JSON.stringify(reading)
-    }
-  );
-
   if (!response.ok) {
-    throw new Error("Failed to update rink reading.");
+    const text = await response.text();
+
+    throw new Error(
+      `${method} request failed for ${controller}: ${response.status} - ${text}`
+    );
   }
 
   if (response.status === 204) {
     return;
   }
 
-  return await response.json();
+  const text = await response.text();
+
+  return text ? JSON.parse(text) : undefined;
 }
 
-export const getRinkTempHumidity = () =>
-    apiGet('RinkTempHumidity')
+function createCrud(endpoint) {
+  return {
+    getAll: () =>
+      apiRequest(endpoint),
 
-export const addRinkTempHumidity = (reading) =>
-    apiPost('RinkTempHumidity', reading)
+    getById: (id) =>
+      apiRequest(endpoint, "GET", id),
 
-export const getIceDepthReadings = () =>
-    apiGet('IceDepthReadings')
+    add: (data) =>
+      apiRequest(endpoint, "POST", null, data),
 
-export const addIceDepthReadings = (reading) =>
-    apiPost('IceDepthReadings', reading)
+    update: (id, data) =>
+      apiRequest(endpoint, "PUT", id, data),
 
-export const getFacilityHvacFilter = () =>
-    apiGet('FacilityHvacFilter')
+    remove: (id) =>
+      apiRequest(endpoint, "DELETE", id)
+  };
+}
 
-export const addFacilityHvacFilter = (reading) =>
-    apiPost('FacilityHvacFilter', reading)
+// Rink and Facility Maintenance
 
-export const updateFacilityInventory = (adjustment) =>
-    apiPost('FacilityHvacFilter', adjustment)
+export const rinkTempHumidity = createCrud("RinkTempHumidity");
+export const iceDepthReadings = createCrud("IceDepthReadings");
+export const facilityHvacFilter = createCrud("FacilityHvacFilter");
+export const rinkDesHvacFilter = createCrud("RinkDesHvacFilter");
+export const iceMaintenance = createCrud("IceMaintenance");
+export const rinkMiscMaintenance = createCrud("RinkMiscMaintenance");
 
-export const getRinkDesHvacFilter = () =>
-    apiGet('RinkDesHvacFilter')
-
-export const addRinkDesHvacFilter = (reading) =>
-    apiPost('RinkDesHvacFilter', reading)
-
-export const getIceMaintenance = () =>
-    apiGet('IceMaintenance')
-
-export const addIceMaintenance = (reading) =>
-    apiPost('IceMaintenance', reading)
-
-export const getRinkMiscMaintenance = () =>
-    apiGet('RinkMiscMaintenance')
-
-export const addRinkMiscMaintenance = (reading) =>
-    apiPost('RinkMiscMaintenance', reading)
-
-
-// -------------------------
 // Zamboni Maintenance
-// -------------------------
 
-export const getZambonis = () =>
-    apiGet('Zamboni')
+export const zambonis = createCrud("Zamboni");
+export const maintenanceCategory = createCrud("MaintenanceCategory");
+export const maintenanceChecks = createCrud("MaintenanceChecksAndRepair");
+export const zamMaintenance = createCrud("ZamMaintenance");
+export const zamSchedule = createCrud("ZamSchedule");
 
-export const getMaintenanceCategory = () =>
-    apiGet('MaintenanceCategory')
+// Utilities
 
-export const getMaintenanceChecks = () =>
-    apiGet('MaintenanceChecksAndRepair')
+export const gasStats = createCrud("NaturalGasStats");
+export const electricityStats = createCrud("ElectricityStats");
+export const glycolMachine = createCrud("GlycolMachine");
+
+// Custom Endpoints
 
 export const getMaintenanceChecksByCategory = (categoryId) =>
-    apiGet(`MaintenanceChecksByCategory/category/${categoryId}`)
+  apiRequest(
+    `MaintenanceChecksByCategory/category/${encodeURIComponent(categoryId)}`
+  );
 
-export const getZamMaintenance = () =>
-    apiGet('ZamMaintenance')
+export const updateFacilityInventory = (adjustment) =>
+  apiRequest("FacilityHvacFilter", "POST", null, adjustment);
 
-export const addZamMaintenance = (record) =>
-    apiPost('ZamMaintenance', record)
-
-
-export const getZamSchedule = () => 
-    apiGet('ZamSchedule')
-
-export const addZamSchedule = (record) =>
-  apiPost('ZamSchedule', record)
-
-export const getGasStats = () => 
-    apiGet('NaturalGasStats')
-
-export const addGasStats = (record) =>
-  apiPost('NaturalGasStats', record)
-
-export const getElectricityStat = () => 
-    apiGet('ElectricityStats')
-
-export const addElectricityStat = (record) =>
-    apiPost('ElectricityStats', record)
-
-export const getGlycolMachine = () => 
-    apiGet('GlycolMachine')
-
-export const addGlycolMachine = (record) =>
-    apiPost('GlycolMachine', record)
+// Authentication
 
 export const loginWorker = (record) =>
-  apiPost('Auth/login', record)
+  apiRequest("Auth/login", "POST", null, record);
 
 export const registerWorker = (record) =>
-    apiPost('Auth/register', record)
+  apiRequest("Auth/register", "POST", null, record);
