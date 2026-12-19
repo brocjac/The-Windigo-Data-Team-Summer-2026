@@ -63,6 +63,9 @@ function createCrud(endpoint) {
     update: (id, data) =>
       apiRequest(endpoint, "PUT", id, data),
 
+    updateBatch: (id, data) =>
+      apiRequest(`${endpoint}/batch`, "PUT", id, data),
+
     remove: (id) =>
       apiRequest(endpoint, "DELETE", id)
   };

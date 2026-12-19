@@ -13,7 +13,13 @@ const tableConfigs = {
   iceDepth: {
     title: "Ice Depth Readings",
     endpoint: "/api/IceDepthReadings",
-    formPath: ""
+    formPath: "/building-info/ice-depth",
+    idField: "readingId",
+    columns: [
+      {key: "readingDate", label: "Date"},
+      {key: "zoneId", label: "Zone"},
+      {key: "iceDepth", label: "Ice Depth"}
+    ]
   }
 };
 
