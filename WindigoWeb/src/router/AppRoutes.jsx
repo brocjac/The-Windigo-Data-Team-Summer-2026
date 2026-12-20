@@ -16,6 +16,7 @@ const MaintenanceForm = lazy(() => import('../pages/BuildingInfo/MaintenanceForm
 const RinkTemperatureForm = lazy(() => import('../pages/BuildingInfo/RinkTemperatureForm'))
 const BillingForms = lazy(() => import('../pages/BuildingInfo/BillingForms'))
 const HVACMaintenance = lazy(() => import('../pages/Maintenance/HVACMaintenance'))
+const FacilityHvacForm = lazy(() => import('../pages/BuildingInfo/forms/FacilityHvacForm'))
 const IceMaintenance = lazy(() => import('../pages/Maintenance/IceMaintenance'))
 const RinkMaintenance = lazy(() => import('../pages/Maintenance/RinkMaintenance'))
 const ZamboniSchedule = lazy(() => import('../pages/Maintenance/ZamboniSchedule'))
@@ -49,7 +50,7 @@ function AppRoutes() {
           <Route path="/register" element={<Register />} />
           <Route element={
             <ProtectedRoute>
-              <MainLayout/>
+              <MainLayout />
             </ProtectedRoute>
           }>
             <Route path="/" element={<HomePage />} />
@@ -65,13 +66,16 @@ function AppRoutes() {
             <Route path="/building-info/rink-temperature/:id" element={<RinkTemperatureForm />} />
             <Route path="/building-info/billing" element={<BillingForms />} />
             <Route path="/maintenance/hvac" element={<HVACMaintenance />} />
+            <Route path="/maintenance/hvac/:id" element={<HVACMaintenance />} />
+            <Route path="/maintenance/hvac/facility-filter" element={<FacilityHvacForm />} />
+            <Route path="/maintenance/hvac/facility-filter/:id" element={<FacilityHvacForm />} />
             <Route path="/maintenance/ice" element={<IceMaintenance />} />
             <Route path="/maintenance/rink" element={<RinkMaintenance />} />
             <Route path="/maintenance/zamboni/schedule" element={<ZamboniSchedule />} />
             <Route path="/maintenance/zamboni/maintenance" element={<ZamboniMaintenance />} />
             <Route path="/billing/gas" element={<GasUsageForm />} />
             <Route path="/billing/electricity" element={<ElectricityUsageForm />} />
-            <Route path="/data-management" element={<DataManagement/>}/>
+            <Route path="/data-management" element={<DataManagement />} />
           </Route>
         </Routes>
       </Suspense>

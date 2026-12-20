@@ -10,6 +10,34 @@ namespace backend.Controllers;
 [Route("api/[controller]")]
 public class FacilityHvacFilterController : ControllerBase
 {
+    private static int UpdateInventory(
+        int currentInventory,
+        string? previousStatus,
+        string? newStatus,
+        string? mode,
+        int amount)
+    {
+        // Restore the previously consumed filter
+        if (WasFilterChanged(previousStatus))
+        {
+            currentInventory++;
+        }
+
+        // Apply inventory additions or overrides
+        currentInventory = ApplyInventoryAdjustment(
+            currentInventory,
+            mode,
+            amount
+        );
+
+        // Deduct a filter if the updated status indicates a change
+        if (WasFilterChanged(newStatus))
+        {
+            currentInventory--;
+        }
+
+        return currentInventory;
+    }
     private readonly ThePondsBuildingDbContext _context;
 
     public FacilityHvacFilterController(ThePondsBuildingDbContext context)
@@ -214,5 +242,135 @@ public class FacilityHvacFilterController : ControllerBase
         // "none" means inventory stays unchanged
         return CurrentInventory;
     }
-    
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var record = await _context.FacilityHvacFilters
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.FacilityHvacFilterId == id);
+
+        if (record == null)
+        {
+            return NotFound("HVAC filter record not found.");
+        }
+
+        return Ok(record);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(
+        int id, FacilityHvacRequest request)
+    {
+        var record = await _context.FacilityHvacFilters
+            .FindAsync(id);
+
+        if (record == null)
+        {
+            return NotFound("HVAC filter record not found.");
+        }
+
+        var latestId = await _context.FacilityHvacFilters
+            .MaxAsync(x => x.FacilityHvacFilterId);
+
+        bool inventoryChanged =
+            request.Inventory16x22Mode != "none" ||
+            request.Inventory20x20Mode != "none" ||
+            request.Inventory20x25Mode != "none" ||
+            WasFilterChanged(record._16x22Changed) !=
+                WasFilterChanged(request.Changed16x22) ||
+            WasFilterChanged(record._20x20Changed) !=
+                WasFilterChanged(request.Changed20x20) ||
+            WasFilterChanged(record._20x25Changed) !=
+                WasFilterChanged(request.Changed20x25);
+
+        if (inventoryChanged && id != latestId)
+        {
+            return BadRequest(
+                "Inventory can only be modified on the latest record."
+            );
+        }
+
+        if (request.Inventory16x22Amount < 0 ||
+            request.Inventory20x20Amount < 0 ||
+            request.Inventory20x25Amount < 0)
+        {
+            return BadRequest("Inventory amounts cannot be negative.");
+        }
+
+        int inventory16x22 = UpdateInventory(
+            record._16x22Inventory,
+            record._16x22Changed,
+            request.Changed16x22,
+            request.Inventory16x22Mode,
+            request.Inventory16x22Amount
+        );
+
+        int inventory20x20 = UpdateInventory(
+            record._20x20Inventory,
+            record._20x20Changed,
+            request.Changed20x20,
+            request.Inventory20x20Mode,
+            request.Inventory20x20Amount
+        );
+
+        int inventory20x25 = UpdateInventory(
+            record._20x25Inventory,
+            record._20x25Changed,
+            request.Changed20x25,
+            request.Inventory20x25Mode,
+            request.Inventory20x25Amount
+        );
+
+        if (inventory16x22 < 0 ||
+            inventory20x20 < 0 ||
+            inventory20x25 < 0)
+        {
+            return BadRequest("Insufficient filter inventory.");
+        }
+
+        record.FacilityChangeDate = request.FacilityChangeDate;
+
+        record._16x22Changed = NormalizeStatus(request.Changed16x22);
+        record._20x20Changed = NormalizeStatus(request.Changed20x20);
+        record._20x25Changed = NormalizeStatus(request.Changed20x25);
+
+        record._16x22Inventory = inventory16x22;
+        record._20x20Inventory = inventory20x20;
+        record._20x25Inventory = inventory20x25;
+
+        record.Notes = request.Notes;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(record);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var record = await _context.FacilityHvacFilters
+            .FindAsync(id);
+
+        if (record == null)
+        {
+            return NotFound("HVAC filter record not found.");
+        }
+
+        var latestId = await _context.FacilityHvacFilters
+            .MaxAsync(x => x.FacilityHvacFilterId);
+
+        if (id != latestId)
+        {
+            return BadRequest(
+                "Only the latest HVAC filter record can be deleted."
+            );
+        }
+
+        _context.FacilityHvacFilters.Remove(record);
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }  
 }
