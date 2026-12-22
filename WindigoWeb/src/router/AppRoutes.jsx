@@ -17,6 +17,7 @@ const RinkTemperatureForm = lazy(() => import('../pages/BuildingInfo/RinkTempera
 const BillingForms = lazy(() => import('../pages/BuildingInfo/BillingForms'))
 const HVACMaintenance = lazy(() => import('../pages/Maintenance/HVACMaintenance'))
 const FacilityHvacForm = lazy(() => import('../pages/BuildingInfo/forms/FacilityHvacForm'))
+const RinkHvacForm = lazy(() => import('../pages/BuildingInfo/forms/RinkDesHvacForm'))
 const IceMaintenance = lazy(() => import('../pages/Maintenance/IceMaintenance'))
 const RinkMaintenance = lazy(() => import('../pages/Maintenance/RinkMaintenance'))
 const ZamboniSchedule = lazy(() => import('../pages/Maintenance/ZamboniSchedule'))
@@ -54,10 +55,12 @@ function AppRoutes() {
             </ProtectedRoute>
           }>
             <Route path="/" element={<HomePage />} />
+            {/* Dashboards */}
             <Route path="/teams" element={<TeamsDashboard />} />
             <Route path="/ice-maintenance" element={<IceMaintenanceDashboard />} />
             <Route path="/ice-maintenance/ice-depth" element={<IceDepthDashboard />} />
             <Route path="/ice-maintenance/maintenance" element={<MaintenanceDashboard />} />
+            {/* Forms */}
             <Route path="/building-info" element={<RinkBuildingInfo />} />
             <Route path="/building-info/ice-depth" element={<IceDepthForm />} />
             <Route path="/building-info/ice-depth/:id" element={<IceDepthForm />} />
@@ -66,9 +69,10 @@ function AppRoutes() {
             <Route path="/building-info/rink-temperature/:id" element={<RinkTemperatureForm />} />
             <Route path="/building-info/billing" element={<BillingForms />} />
             <Route path="/maintenance/hvac" element={<HVACMaintenance />} />
-            <Route path="/maintenance/hvac/:id" element={<HVACMaintenance />} />
             <Route path="/maintenance/hvac/facility-filter" element={<FacilityHvacForm />} />
             <Route path="/maintenance/hvac/facility-filter/:id" element={<FacilityHvacForm />} />
+            <Route path="/maintenance/hvac/rink-filter" element={<RinkHvacForm />} />
+            <Route path="/maintenance/hvac/rink-filter/:id" element={<RinkHvacForm />} />
             <Route path="/maintenance/ice" element={<IceMaintenance />} />
             <Route path="/maintenance/rink" element={<RinkMaintenance />} />
             <Route path="/maintenance/zamboni/schedule" element={<ZamboniSchedule />} />

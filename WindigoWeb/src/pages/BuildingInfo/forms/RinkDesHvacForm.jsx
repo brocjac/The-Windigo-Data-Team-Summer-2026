@@ -1,121 +1,220 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../../components/FormCard'
-import {getRinkDesHvacFilter, addRinkDesHvacFilter} from '../../../data/api'
+import { rinkDesHvacFilter } from '../../../data/api'
+
+const filterSizes = ['24x24', '20x20', '18x24']
+
+const initialForm = {
+  ChangeDate: '',
+
+  _24x24Changed: 'No',
+  _24x24Mode: 'none',
+  _24x24Amount: '',
+
+  _20x20Changed: 'No',
+  _20x20Mode: 'none',
+  _20x20Amount: '',
+
+  _18x24Changed: 'No',
+  _18x24Mode: 'none',
+  _18x24Amount: '',
+
+  Notes: ''
+}
+
+function recordToForm(record) {
+  return {
+    ...initialForm,
+
+    ChangeDate: record.rinkChangeDate?.split('T')[0] ?? '',
+
+    _24x24Changed: record._24x24Changed ?? 'No',
+    _20x20Changed: record._20x20Changed ?? 'No',
+    _18x24Changed: record._18x24Changed ?? 'No',
+
+    Notes: record.notes ?? ''
+  }
+}
 
 function RinkHvacFilter() {
-  const [form, setForm] = useState({
-    ChangeDate: '',
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEditing = Boolean(id)
 
-    _24x24Changed: 'No',
-    _24x24Mode: 'none',
-    _24x24Amount: '',
+  const [form, setForm] = useState(initialForm)
+  const [originalForm, setOriginalForm] = useState(initialForm)
+  const [loadedId, setLoadedId] = useState(null)
 
-    _20x20Changed: 'No',
-    _20x20Mode: 'none',
-    _20x20Amount: '',
-
-    _18x24Changed: 'No',
-    _18x24Mode: 'none',
-    _18x24Amount: '',
-
-    Notes: ''
-  })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   const validate = () => {
     const nextErrors = {}
-    if (!form.ChangeDate) nextErrors.ChangeDate = 'Date is required.'
 
-    if (form._24x24Mode !== 'none' && form._24x24Amount === '') nextErrors._24x24Amount = 'Enter an inventory amount.'
-    if (form._20x20Mode !== 'none' && form._20x20Amount === '') nextErrors._20x20Amount = 'Enter an inventory amount.'
-    if (form._18x24Mode !== 'none' && form._18x24Amount === '') nextErrors._18x24Amount = 'Enter an inventory amount.'
+    if (!form.ChangeDate) {
+      nextErrors.ChangeDate = 'Date is required.'
+    }
+
+    filterSizes.forEach(size => {
+      const modeKey = `_${size}Mode`
+      const amountKey = `_${size}Amount`
+      const amount = Number(form[amountKey])
+
+      if (form[modeKey] !== 'none') {
+        if (form[amountKey] === '') {
+          nextErrors[amountKey] = 'Enter an inventory amount.'
+        } else if (
+          !Number.isInteger(amount) ||
+          amount < 0 ||
+          amount > 2147483647
+        ) {
+          nextErrors[amountKey] = 'Enter a valid inventory amount.'
+        }
+      }
+    })
 
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
   }
 
+  useEffect(() => {
+    let cancelled = false
+
+    setLoadedId(null)
+    setOriginalForm(initialForm)
+    setForm(initialForm)
+    setErrors({})
+    setStatus('')
+    setLoading(Boolean(id))
+
+    if (!id) {
+      console.warn('No record ID provided')
+      return
+    }
+
+    const loadRecord = async () => {
+      try {
+
+        console.log('Requested ID:', id)
+
+        const record = await rinkDesHvacFilter.getById(id)
+
+        console.log('API response:', record)
+
+        if (cancelled) return
+
+        const loadedForm = recordToForm(record)
+
+        console.log('Mapped form:', loadedForm)
+
+        setForm(loadedForm)
+        setOriginalForm(loadedForm)
+        setLoadedId(id)
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to load record:', error)
+          setStatus('Failed to load reading.')
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadRecord()
+
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  const updateField = (key, value) => {
+    setForm(previous => ({
+      ...previous,
+      [key]: value
+    }))
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (saving || loading || (isEditing && loadedId !== id)) {
+      return
+    }
+
     if (!validate()) {
       setStatus('Please correct the required fields.')
       return
     }
+
     try {
-        setSaving(true)
-        setStatus('')
+      setSaving(true)
+      setStatus('')
+
       const record = {
         rinkChangeDate: form.ChangeDate,
-        changed20x20: form._20x20Changed,
-        changed24x24: form._24x24Changed,
-        changed18x24: form._18x24Changed,
-        inventory20x20Amount: Number(form._20x20Amount || 0),
-        inventory20x20Mode: form._20x20Mode,
-        inventory24x24Amount: Number(form._24x24Amount || 0),
-        inventory24x24Mode: form._24x24Mode,
-        inventory18x24Amount: Number(form._18x24Amount || 0),
-        inventory18x24Mode: form._18x24Mode,
-        notes: form.Notes.trim() === '' ? null : form.Notes.trim()
+        notes: form.Notes.trim() || null
       }
 
-      console.log('Sending Rink HVAC:', record)
+      filterSizes.forEach(size => {
+        const mode = form[`_${size}Mode`]
 
-      const savedRecord = await addRinkDesHvacFilter(record)
+        record[`changed${size}`] =
+          form[`_${size}Changed`]
 
-      console.log('Saved Rink HVAC:', savedRecord)
-      
-      // Reset after successful save
-      setForm({
-        ChangeDate: '',
+        record[`inventory${size}Mode`] = mode
 
-        _20x20Changed: 'No',
-        _20x20Mode: 'none',
-        _20x20Amount: '',
-
-        _24x24Changed: 'No',
-        _24x24Mode: 'none',
-        _24x24Amount: '',
-
-        _18x24Changed: 'No',
-        _18x24Mode: 'none',
-        _18x24Amount: '',
-
-        Notes: ''
+        record[`inventory${size}Amount`] =
+          mode === 'none'
+            ? 0
+            : Number(form[`_${size}Amount`])
       })
 
+      if (isEditing) {
+        await rinkDesHvacFilter.update(id, record)
+
+        const updatedForm = { ...form }
+
+        filterSizes.forEach(size => {
+          updatedForm[`_${size}Mode`] = 'none'
+          updatedForm[`_${size}Amount`] = ''
+        })
+
+        setForm(updatedForm)
+        setOriginalForm(updatedForm)
+        setStatus('Reading updated successfully.')
+      } else {
+        await rinkDesHvacFilter.add(record)
+
+        setForm(initialForm)
+        setStatus('Reading saved successfully.')
+      }
+
       setErrors({})
-    }
-    catch (error) {
+    } catch (error) {
       console.error('Failed to save record:', error)
-      setStatus('Failed to save reading.')
-    }
-    finally {
+      setStatus(error.message || 'Failed to save reading.')
+    } finally {
       setSaving(false)
     }
   }
-    const handleReset = () => {
-        setForm({
-            ChangeDate: '',
-
-            _20x20Changed: 'No',
-            _20x20Mode: 'none',
-            _20x20Amount: '',
-
-            _24x24Changed: 'No',
-            _24x24Mode: 'none',
-            _24x24Amount: '',
-
-            _18x24Changed: 'No',
-            _18x24Mode: 'none',
-            _18x24Amount: '',
-
-            Notes: ''
-        })
-        setErrors({})
-        setStatus('Form reset.')
+  const handleReset = () => {
+    if (isEditing && loadedId === id) {
+      setForm({ ...originalForm })
+    } else {
+      setForm({ ...initialForm })
     }
+
+    setErrors({})
+    setStatus('')
+  }
+
+  const formDisabled = saving || loading || (isEditing && loadedId !== id)
 
   return (
     <div className="page">
@@ -129,165 +228,175 @@ function RinkHvacFilter() {
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>Date</span>
-            <input type="date" value={form.ChangeDate} onChange={(event) => setForm({ ...form, ChangeDate: event.target.value })} />
-            {errors.ChangeDate && (<small>{errors.ChangeDate}</small>)}
+
+            <input
+              type="date"
+              value={form.ChangeDate}
+              onChange={event =>
+                updateField('ChangeDate', event.target.value)
+              }
+              disabled={formDisabled}
+            />
+
+            {errors.ChangeDate && (
+              <small>{errors.ChangeDate}</small>
+            )}
           </label>
+          {filterSizes.map(size => {
+            const changedKey = `_${size}Changed`
+            const modeKey = `_${size}Mode`
+            const amountKey = `_${size}Amount`
 
-          {/* ===================== */}
-          {/* 24x24 */}
-          {/* ===================== */}
-          <div className='groupField'>
-            <label className="field">
-              <span>24x24 Filter Changed?</span>
-              <select value={form._24x24Changed === 'Fixed + Changed' ? 'Fixed' : form._24x24Changed} onChange={(event) => setForm({ ...form, _24x24Changed: event.target.value })}>
-                <option value='No'>No</option>
-                <option value='Yes'>Yes</option>
-                <option value='Down'>Down</option>
-                <option value='Fixed'>Fixed</option>
-              </select>
-            </label>
-            {(form._24x24Changed === 'Fixed' || form._24x24Changed === 'Fixed + Changed') && (
-              <label className='field'>
-                <span>Was Filter Changed?</span>
-                <select value={form._24x24Changed === 'Fixed + Changed' ? 'Yes' : 'No'} onChange={
-                  (event) => setForm({
-                    ...form, _24x24Changed: event.target.value === 'Yes' ? 'Fixed + Changed' : 'Fixed'
-                    })
-                  }>
-                  <option value='No'>No</option>
-                  <option value='Yes'>Yes</option>
-                </select>
-              </label>
-            )}
-            <label className='field'>
-              <label className='field'>
-                <span>Inventory Action</span>
-                <select value={form._24x24Mode} onChange={(event) => setForm({...form, _24x24Mode: event.target.value})}>
-                    <option value="none">No Inventory Change</option>
-                    <option value="add">Add to Current Inventory</option>
-                    <option value="set">Set Exact Inventory</option>
-                </select>
-              </label>
-              {form._24x24Mode !== 'none' && (
-                <label className='field'>
-                    <span>
-                      {form._24x24Mode === 'add'
-                        ? 'Amount Received'
-                        : 'Exact Inventory Amount'
-                      }
-                    </span>
-                    <input type='number' min='0' value={form._24x24Amount} onChange={(event) => setForm({...form, _24x24Amount: event.target.value})}/>
-                </label>
-              )}
-            </label>
-          </div>
+            return (
+              <div className="groupField" key={size}>
 
-          {/* ===================== */}
-          {/* 20x20 */}
-          {/* ===================== */}
-          <div className='groupField'>
-            <label className="field">
-              <span>20x20 Filter Changed?</span>
-              <select value={form._20x20Changed === 'Fixed + Changed' ? 'Fixed' : form._20x20Changed} onChange={(event) => setForm({ ...form, _20x20Changed: event.target.value })}>
-                <option value='No'>No</option>
-                <option value='Yes'>Yes</option>
-                <option value='Down'>Down</option>
-                <option value='Fixed'>Fixed</option>
-              </select>
-            </label>
-            {(form._20x20Changed === 'Fixed' || form._20x20Changed === 'Fixed + Changed') && (
-              <label className='field'>
-                <span>Was Filter Changed?</span>
-                <select value={form._20x20Changed === 'Fixed + Changed' ? 'Yes' : 'No'} onChange={
-                  (event) => setForm({
-                    ...form, _20x20Changed: event.target.value === 'Yes' ? 'Fixed + Changed' : 'Fixed'
-                    })
-                  }>
-                  <option value='No'>No</option>
-                  <option value='Yes'>Yes</option>
-                </select>
-              </label>
-            )}
-            <label className='field'>
-              <label className='field'>
-                <span>Inventory Action</span>
-                <select value={form._20x20Mode} onChange={(event) => setForm({...form, _20x20Mode: event.target.value})}>
-                    <option value="none">No Inventory Change</option>
-                    <option value="add">Add to Current Inventory</option>
-                    <option value="set">Set Exact Inventory</option>
-                </select>
-              </label>
-              {form._20x20Mode !== 'none' && (
-                <label className='field'>
-                    <span>
-                      {form._20x20Mode === 'add'
-                        ? 'Amount Received'
-                        : 'Exact Inventory Amount'
-                      }
-                    </span>
-                    <input type='number' min='0' value={form._20x20Amount} onChange={(event) => setForm({...form, _20x20Amount: event.target.value})}/>
-                </label>
-              )}
-            </label>
-          </div>
+                <label className="field">
+                  <span>{size} Filter Changed?</span>
 
-          {/* ===================== */}
-          {/* 18x24 */}
-          {/* ===================== */}
-          <div className='groupField'>
-            <label className="field">
-              <span>18x24 Filter Changed?</span>
-              <select value={form._18x24Changed === 'Fixed + Changed' ? 'Fixed' : form._18x24Changed} onChange={(event) => setForm({ ...form, _18x24Changed: event.target.value })}>
-                <option value='No'>No</option>
-                <option value='Yes'>Yes</option>
-                <option value='Down'>Down</option>
-                <option value='Fixed'>Fixed</option>
-              </select>
-            </label>
-            {(form._18x24Changed === 'Fixed' || form._18x24Changed === 'Fixed + Changed') && (
-              <label className='field'>
-                <span>Was Filter Changed?</span>
-                <select value={form._18x24Changed === 'Fixed + Changed' ? 'Yes' : 'No'} onChange={
-                  (event) => setForm({
-                    ...form, _18x24Changed: event.target.value === 'Yes' ? 'Fixed + Changed' : 'Fixed'
-                    })
-                  }>
-                  <option value='No'>No</option>
-                  <option value='Yes'>Yes</option>
-                </select>
-              </label>
-            )}
-            <label className='field'>
-              <label className='field'>
-                <span>Inventory Action</span>
-                <select value={form._18x24Mode} onChange={(event) => setForm({...form, _18x24Mode: event.target.value})}>
-                    <option value="none">No Inventory Change</option>
-                    <option value="add">Add to Current Inventory</option>
-                    <option value="set">Set Exact Inventory</option>
-                </select>
-              </label>
-              {form._18x24Mode !== 'none' && (
-                <label className='field'>
-                    <span>
-                      {form._18x24Mode === 'add'
-                        ? 'Amount Received'
-                        : 'Exact Inventory Amount'
-                      }
-                    </span>
-                    <input type='number' min='0' value={form._18x24Amount} onChange={(event) => setForm({...form, _18x24Amount: event.target.value})}/>
+                  <select
+                    value={
+                      form[changedKey] === 'Fixed + Changed'
+                        ? 'Fixed'
+                        : form[changedKey]
+                    }
+                    onChange={event =>
+                      updateField(changedKey, event.target.value)
+                    }
+                    disabled={formDisabled}
+                  >
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="Down">Down</option>
+                    <option value="Fixed">Fixed</option>
+                  </select>
                 </label>
-              )}
-            </label>
-          </div>
-          <label className='field'>
-              <span>Notes</span>
-              <textarea value={form.Notes} onChange={(event) => setForm({...form, Notes: event.target.value})}/>
+
+                {(form[changedKey] === 'Fixed' ||
+                  form[changedKey] === 'Fixed + Changed') && (
+
+                    <label className="field">
+                      <span>Was Filter Changed?</span>
+
+                      <select
+                        value={
+                          form[changedKey] === 'Fixed + Changed'
+                            ? 'Yes'
+                            : 'No'
+                        }
+                        onChange={event =>
+                          updateField(
+                            changedKey,
+                            event.target.value === 'Yes'
+                              ? 'Fixed + Changed'
+                              : 'Fixed'
+                          )
+                        }
+                        disabled={formDisabled}
+                      >
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                      </select>
+                    </label>
+                  )}
+
+                <label className="field">
+                  <span>Inventory Action</span>
+
+                  <select
+                    value={form[modeKey]}
+                    onChange={event => {
+                      const mode = event.target.value
+
+                      setForm(previous => ({
+                        ...previous,
+                        [modeKey]: mode,
+                        [amountKey]: ''
+                      }))
+                    }}
+                    disabled={formDisabled}
+                  >
+                    <option value="none">
+                      No Inventory Change
+                    </option>
+
+                    <option value="add">
+                      Add to Current Inventory
+                    </option>
+
+                    <option value="set">
+                      Set Exact Inventory
+                    </option>
+                  </select>
+                </label>
+
+                {form[modeKey] !== 'none' && (
+                  <label className="field">
+                    <span>
+                      {form[modeKey] === 'add'
+                        ? 'Amount Received'
+                        : 'Exact Inventory Amount'}
+                    </span>
+
+                    <input
+                      type="number"
+                      min="0"
+                      max="2147483647"
+                      step="1"
+                      value={form[amountKey]}
+                      onChange={event =>
+                        updateField(amountKey, event.target.value)
+                      }
+                      disabled={formDisabled}
+                    />
+
+                    {errors[amountKey] && (
+                      <small>{errors[amountKey]}</small>
+                    )}
+                  </label>
+                )}
+              </div>
+            )
+          })}
+          <label className="field">
+            <span>Notes</span>
+
+            <textarea
+              value={form.Notes}
+              onChange={event =>
+                updateField('Notes', event.target.value)
+              }
+              disabled={formDisabled}
+            />
           </label>
           {status && <p className={`status ${status.includes('success') ? 'status--success' : 'status--error'}`}>{status}</p>}
+
           <div className="form-actions">
-            <button className="button button--primary" type="submit"><FiSave /> Save</button>
-            <button className="button button--secondary" type="button" onClick={handleReset}><FiRotateCcw /> Reset</button>
-            <button className="button button--danger" type="button"><FiX /> Cancel</button>
+            <button
+              className="button button--primary"
+              type="submit"
+              disabled={formDisabled}
+            >
+              <FiSave />
+              {saving ? 'Saving...' : isEditing ? 'Update' : 'Save'}
+            </button>
+
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={handleReset}
+              disabled={formDisabled}
+            >
+              <FiRotateCcw /> Reset
+            </button>
+
+            <button
+              className="button button--danger"
+              type="button"
+              onClick={() => navigate('/data-management')}
+              disabled={saving}
+            >
+              <FiX /> Cancel
+            </button>
           </div>
         </form>
       </FormCard>

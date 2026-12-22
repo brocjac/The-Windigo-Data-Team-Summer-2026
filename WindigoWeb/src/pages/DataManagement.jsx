@@ -3,7 +3,7 @@ import DynamicTable from "../components/DynamicTable";
 import { tableConfigs } from "../config/tableConfig";
 
 function DataManagement() {
-  const [selectedTable, setSelectedTable] = useState("rinkTemperature", "iceDepth", "facilityHvacFilter");
+  const [selectedTable, setSelectedTable] = useState("rinkTemperature", "iceDepth", "facilityHvacFilter", "rinkHvacFilter" );
 
   return (
     <div className="page">
@@ -28,6 +28,10 @@ function DataManagement() {
 
         <option value="facilityHvacFilter">
           Facility HVAC Filter
+        </option>
+
+        <option value="rinkHvacFilter">
+          Des Rink HVAC Filter
         </option>
       </select>
 
