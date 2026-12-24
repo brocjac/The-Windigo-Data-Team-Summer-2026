@@ -38,4 +38,61 @@ public class GlycolMachineController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(reading);
     }
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var record = await _context.GlycolMachines
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.GlycolMachineId == id);
+
+        if (record == null)
+        {
+            return NotFound("Glycol machine record not found.");
+        }
+
+        return Ok(record);
+    }
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(int id, GlycolMachine reading)
+    {
+        var record = await _context.GlycolMachines.FindAsync(id);
+
+        if (record == null)
+        {
+            return NotFound("Glycol machine record not found.");
+        }
+
+        record.GlycolMachineDate = reading.GlycolMachineDate;
+
+        record.BeforePressureReturnPsi = reading.BeforePressureReturnPsi;
+        record.BeforePressureOutPsi = reading.BeforePressureOutPsi;
+        record.BeforeMeasureLine = reading.BeforeMeasureLine;
+
+        record.AfterPressureReturnPsi = reading.AfterPressureReturnPsi;
+        record.AfterPressureOutPsi = reading.AfterPressureOutPsi;
+        record.AfterMeasureLine = reading.AfterMeasureLine;
+
+        record.GallonsAdded = reading.GallonsAdded;
+        record.Notes = reading.Notes;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(record);
+    }
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var record = await _context.GlycolMachines.FindAsync(id);
+
+        if (record == null)
+        {
+            return NotFound("Glycol machine record not found.");
+        }
+
+        _context.GlycolMachines.Remove(record);
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }

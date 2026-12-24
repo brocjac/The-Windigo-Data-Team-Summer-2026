@@ -1,53 +1,151 @@
 import { useEffect, useState } from 'react'
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../../components/FormCard'
-import {getGlycolMachine, addGlycolMachine} from '../../../data/api'
+import { glycolMachine } from '../../../data/api'
+import { useParams, useNavigate } from 'react-router-dom'
+
+const initialForm = {
+  date: '',
+  BeforePressureReturnPsi: '',
+  BeforePressureOutPsi: '',
+  BeforeMeasureLine: '',
+  AfterPressureReturnPsi: '',
+  AfterPressureOutPsi: '',
+  AfterMeasureLine: '',
+  GallonsAdded: '',
+  Notes: ''
+}
+
+function recordToForm(record) {
+  return {
+    date: record.glycolMachineDate?.split('T')[0] ?? '',
+    BeforePressureReturnPsi: record.beforePressureReturnPsi ?? '',
+    BeforePressureOutPsi: record.beforePressureOutPsi ?? '',
+    BeforeMeasureLine: record.beforeMeasureLine ?? '',
+    AfterPressureReturnPsi: record.afterPressureReturnPsi ?? '',
+    AfterPressureOutPsi: record.afterPressureOutPsi ?? '',
+    AfterMeasureLine: record.afterMeasureLine ?? '',
+    GallonsAdded: record.gallonsAdded ?? '',
+    Notes: record.notes ?? ''
+  }
+}
 
 function GlycolMachineForm() {
-  const [form, setForm] = useState({ 
-    date: '',
-    BeforePressureReturnPsi: '',
-    BeforePressureOutPsi: '',
-    BeforeMeasureLine: '',
-    AfterPressureReturnPsi: '',
-    AfterPressureOutPsi: '',
-    AfterMeasureLine: '',
-    GallonsAdded: '',
-    Notes: '' 
-  })
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEditing = Boolean(id)
+
+  const [form, setForm] = useState(initialForm)
+  const [originalForm, setOriginalForm] = useState(initialForm)
+  const [loadedId, setLoadedId] = useState(null)
+
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
-
-  const [readings, setReadings] = useState([])
+  const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    getGlycolMachine()
-      .then((data) => {
-        console.log('Rink data:', data)
-        setReadings(data)
-      })
-    .catch((error) => {
-        console.error('Failed to retrieve rink readings:', error)
-      })
-  }, [])
+    let cancelled = false
+
+    setLoadedId(null)
+    setOriginalForm(initialForm)
+    setForm(initialForm)
+    setErrors({})
+    setStatus('')
+    setLoading(Boolean(id))
+
+    if (!id) return
+
+    const loadRecord = async () => {
+      try {
+        const record = await glycolMachine.getById(id)
+
+        console.log('Before Measure Line:', JSON.stringify(record.beforeMeasureLine))
+        console.log('After Measure Line:', JSON.stringify(record.afterMeasureLine))
+
+        if (cancelled) return
+
+        const loadedForm = recordToForm(record)
+
+        setForm(loadedForm)
+        setOriginalForm(loadedForm)
+        setLoadedId(id)
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to load record:', error)
+          setStatus('Failed to load reading.')
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadRecord()
+
+    return () => {
+      cancelled = true
+    }
+  }, [id])
 
   const validate = () => {
     const nextErrors = {}
-    if (!form.date) nextErrors.date = 'Date is required.'
-    if (form.BeforeMeasureLine == '') nextErrors.BeforeMeasureLine = 'Please Select a Line Measure.'
-    if (form.AfterMeasureLine == '') nextErrors.AfterMeasureLine = 'Please Select a Line Measure.'
-    if (!form.BeforeMeasureLine) nextErrors.BeforeMeasureLine = 'Value is Required.'
+
+    if (!form.date) {
+      nextErrors.date = 'Date is required.'
+    }
+
+    if (!form.BeforeMeasureLine) {
+      nextErrors.BeforeMeasureLine = 'Please select a line measure.'
+    }
+
+    if (!form.AfterMeasureLine) {
+      nextErrors.AfterMeasureLine = 'Please select a line measure.'
+    }
+
+    const numericFields = [
+      'BeforePressureReturnPsi',
+      'BeforePressureOutPsi',
+      'AfterPressureReturnPsi',
+      'AfterPressureOutPsi',
+      'GallonsAdded'
+    ]
+
+    numericFields.forEach(field => {
+      const value = Number(form[field])
+
+      if (
+        form[field] === '' ||
+        !Number.isInteger(value) ||
+        value < 0 ||
+        value > 2147483647
+      ) {
+        nextErrors[field] = 'Enter a valid whole number.'
+      }
+    })
+
     setErrors(nextErrors)
+
     return Object.keys(nextErrors).length === 0
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (saving || loading || (isEditing && loadedId !== id)) {
+      return
+    }
+
     if (!validate()) {
       setStatus('Please correct the required fields.')
       return
     }
+
     try {
+      setSaving(true)
+      setStatus('')
+
       const newReading = {
         glycolMachineDate: form.date,
         beforePressureReturnPsi: Number(form.BeforePressureReturnPsi),
@@ -57,37 +155,43 @@ function GlycolMachineForm() {
         afterPressureOutPsi: Number(form.AfterPressureOutPsi),
         afterMeasureLine: form.AfterMeasureLine,
         gallonsAdded: Number(form.GallonsAdded),
-        notes: form.Notes.trim() === '' ? null : form.Notes.trim(),
+        notes: form.Notes.trim() || null
       }
 
-      const saveReading = await addGlycolMachine(newReading)
+      if (isEditing) {
+        await glycolMachine.update(id, newReading)
 
-      setReadings((Current) => [
-        saveReading, ...Current
-      ])
-      setStatus('Reading saved successfully.')
-    }
-    catch (error) {
+        setOriginalForm({ ...form })
+        setStatus('Reading updated successfully.')
+      } else {
+        await glycolMachine.add(newReading)
+
+        setForm(initialForm)
+        setStatus('Reading saved successfully.')
+      }
+
+      setErrors({})
+    } catch (error) {
       console.error('Failed to save reading:', error)
-      setStatus('Failed to save reading.')
+      setStatus(error.message || 'Failed to save reading.')
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleReset = () => {
-    setForm({
-      date: '',
-      BeforePressureReturnPsi: '',
-      BeforePressureOutPsi: '',
-      BeforeMeasureLine: '',
-      AfterPressureReturnPsi: '',
-      AfterPressureOutPsi: '',
-      AfterMeasureLine: '',
-      GallonsAdded: '',
-      Notes: ''
-    })
+    if (isEditing && loadedId === id) {
+      setForm({ ...originalForm })
+    } else {
+      setForm({ ...initialForm })
+    }
+
     setErrors({})
-    setStatus('Form reset.')
+    setStatus('')
   }
+
+  const formDisabled =
+    saving || loading || (isEditing && loadedId !== id)
 
   return (
     <div className="page">
@@ -101,20 +205,20 @@ function GlycolMachineForm() {
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>Date</span>
-            <input type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
+            <input type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} disabled={formDisabled} />
             {errors.date && <small>{errors.date}</small>}
           </label>
           <label className='field'>
             <span>Before Pressure Return Psi</span>
-            <input type='number' value={form.BeforePressureReturnPsi} onChange={(event) => setForm({...form, BeforePressureReturnPsi: event.target.value})}/>
+            <input type='number' value={form.BeforePressureReturnPsi} onChange={(event) => setForm({ ...form, BeforePressureReturnPsi: event.target.value })} disabled={formDisabled} />
           </label>
           <label className='field'>
             <span>Before Pressure Out Psi</span>
-            <input type='number' value={form.BeforePressureOutPsi} onChange={(event) => setForm({...form, BeforePressureOutPsi: event.target.value})}/>
+            <input type='number' value={form.BeforePressureOutPsi} onChange={(event) => setForm({ ...form, BeforePressureOutPsi: event.target.value })} disabled={formDisabled} />
           </label>
           <label className='field'>
             <span>Before Measure Line</span>
-            <select value={form.BeforeMeasureLine} onChange={(event) => setForm({...form, BeforeMeasureLine: event.target.value})}>
+            <select value={form.BeforeMeasureLine} onChange={(event) => setForm({ ...form, BeforeMeasureLine: event.target.value })} disabled={formDisabled}>
               <option value="">Select position</option>
               <option value="Above">Above</option>
               <option value="At">At</option>
@@ -124,15 +228,15 @@ function GlycolMachineForm() {
           </label>
           <label className='field'>
             <span>After Pressure Return Psi</span>
-            <input type='number' value={form.AfterPressureReturnPsi} onChange={(event) => setForm({...form, AfterPressureReturnPsi: event.target.value})}/>
+            <input type='number' value={form.AfterPressureReturnPsi} onChange={(event) => setForm({ ...form, AfterPressureReturnPsi: event.target.value })} disabled={formDisabled} />
           </label>
           <label className='field'>
             <span>After Pressure Out Psi</span>
-            <input type='number' value={form.AfterPressureOutPsi} onChange={(event) => setForm({...form, AfterPressureOutPsi: event.target.value})}/>
+            <input type='number' value={form.AfterPressureOutPsi} onChange={(event) => setForm({ ...form, AfterPressureOutPsi: event.target.value })} disabled={formDisabled} />
           </label>
           <label className='field'>
             <span>After Measure Line</span>
-            <select value={form.AfterMeasureLine} onChange={(event) => setForm({...form, AfterMeasureLine: event.target.value})}>
+            <select value={form.AfterMeasureLine} onChange={(event) => setForm({ ...form, AfterMeasureLine: event.target.value })} disabled={formDisabled}>
               <option value="">Select position</option>
               <option value="Above">Above</option>
               <option value="At">At</option>
@@ -141,17 +245,40 @@ function GlycolMachineForm() {
           </label>
           <label className='field'>
             <span>Gallons Added</span>
-            <input type='number' value={form.GallonsAdded} onChange={(event) => setForm({...form, GallonsAdded: event.target.value})}/>
+            <input type='number' value={form.GallonsAdded} onChange={(event) => setForm({ ...form, GallonsAdded: event.target.value })} disabled={formDisabled} />
           </label>
           <label className='field'>
-              <span>Notes</span>
-              <textarea value={form.Notes} onChange={(event) => setForm({...form, Notes: event.target.value})}/>
+            <span>Notes</span>
+            <textarea value={form.Notes} onChange={(event) => setForm({ ...form, Notes: event.target.value })} />
           </label>
           {status && <p className={`status ${status.includes('success') ? 'status--success' : 'status--error'}`}>{status}</p>}
           <div className="form-actions">
-            <button className="button button--primary" type="submit"><FiSave /> Save</button>
-            <button className="button button--secondary" type="button" onClick={handleReset}><FiRotateCcw /> Reset</button>
-            <button className="button button--danger" type="button"><FiX /> Cancel</button>
+            <button
+              className="button button--primary"
+              type="submit"
+              disabled={formDisabled}
+            >
+              <FiSave />
+              {saving ? 'Saving...' : isEditing ? 'Update' : 'Save'}
+            </button>
+
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={handleReset}
+              disabled={formDisabled}
+            >
+              <FiRotateCcw /> Reset
+            </button>
+
+            <button
+              className="button button--danger"
+              type="button"
+              onClick={() => navigate('/data-management')}
+              disabled={saving}
+            >
+              <FiX /> Cancel
+            </button>
           </div>
         </form>
       </FormCard>

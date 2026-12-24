@@ -1,3 +1,5 @@
+import { glycolMachine } from "../data/api";
+
 const tableConfigs = {
   rinkTemperature: {
     title: "Ice Rink Temperature and Humidity",
@@ -40,7 +42,7 @@ const tableConfigs = {
   },
   rinkHvacFilter: {
     title: "Des Rink HVAC Filter Replacements",
-    endpoint: "/api/rinkDesHvacFilter",
+    endpoint: "/api/RinkDesHvacFilter",
     formPath: "/maintenance/hvac/rink-filter",
     idField: "rinkHvacFilterId",
     columns: [
@@ -51,6 +53,24 @@ const tableConfigs = {
       { key: "_20x20Inventory", label: "20x20 Inventory" },
       { key: "_18x24Changed", label: "18x24 Changed" },
       { key: "_18x24Inventory", label: "18x24 Inventory" },
+      { key: "notes", label: "Notes" },
+      { key: "workerId", label: "Worker ID" }
+    ]
+  },
+  glycolMachineForm: {
+    title: "Glycol Machine",
+    endpoint: "/api/GlycolMachine",
+    formPath: "/building-info/glycol-machine",
+    idField: "glycolMachineId",
+    columns: [
+      { key: "glycolMachineDate", label: "Date" },
+      { key: "beforePressureReturnPsi", label: "Before Return Pressure (PSI)" },
+      { key: "beforePressureOutPsi", label: "Before Out Pressure (PSI)" },
+      { key: "beforeMeasureLine", label: "Before Measure Line" },
+      { key: "afterPressureReturnPsi", label: "After Return Pressure (PSI)" },
+      { key: "afterPressureOutPsi", label: "After Out Pressure (PSI)" },
+      { key: "afterMeasureLine", label: "After Measure Line" },
+      { key: "gallonsAdded", label: "Gallons Added" },
       { key: "notes", label: "Notes" },
       { key: "workerId", label: "Worker ID" }
     ]

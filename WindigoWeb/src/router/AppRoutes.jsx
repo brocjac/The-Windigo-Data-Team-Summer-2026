@@ -18,6 +18,7 @@ const BillingForms = lazy(() => import('../pages/BuildingInfo/BillingForms'))
 const HVACMaintenance = lazy(() => import('../pages/Maintenance/HVACMaintenance'))
 const FacilityHvacForm = lazy(() => import('../pages/BuildingInfo/forms/FacilityHvacForm'))
 const RinkHvacForm = lazy(() => import('../pages/BuildingInfo/forms/RinkDesHvacForm'))
+const GlycolMachineForm = lazy(() => import('../pages/BuildingInfo/forms/GlycolMachineForm'))
 const IceMaintenance = lazy(() => import('../pages/Maintenance/IceMaintenance'))
 const RinkMaintenance = lazy(() => import('../pages/Maintenance/RinkMaintenance'))
 const ZamboniSchedule = lazy(() => import('../pages/Maintenance/ZamboniSchedule'))
@@ -67,7 +68,10 @@ function AppRoutes() {
             <Route path="/building-info/maintenance" element={<MaintenanceForm />} />
             <Route path="/building-info/rink-temperature" element={<RinkTemperatureForm />} />
             <Route path="/building-info/rink-temperature/:id" element={<RinkTemperatureForm />} />
+            <Route path="/building-info/glycol-machine" element={<GlycolMachineForm />} />
+            <Route path="/building-info/glycol-machine/:id" element={<GlycolMachineForm />} />
             <Route path="/building-info/billing" element={<BillingForms />} />
+
             <Route path="/maintenance/hvac" element={<HVACMaintenance />} />
             <Route path="/maintenance/hvac/facility-filter" element={<FacilityHvacForm />} />
             <Route path="/maintenance/hvac/facility-filter/:id" element={<FacilityHvacForm />} />
@@ -77,8 +81,10 @@ function AppRoutes() {
             <Route path="/maintenance/rink" element={<RinkMaintenance />} />
             <Route path="/maintenance/zamboni/schedule" element={<ZamboniSchedule />} />
             <Route path="/maintenance/zamboni/maintenance" element={<ZamboniMaintenance />} />
+
             <Route path="/billing/gas" element={<GasUsageForm />} />
             <Route path="/billing/electricity" element={<ElectricityUsageForm />} />
+
             <Route path="/data-management" element={<DataManagement />} />
           </Route>
         </Routes>
