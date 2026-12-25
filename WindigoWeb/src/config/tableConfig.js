@@ -1,5 +1,3 @@
-import { glycolMachine } from "../data/api";
-
 const tableConfigs = {
   rinkTemperature: {
     title: "Ice Rink Temperature and Humidity",
@@ -21,6 +19,21 @@ const tableConfigs = {
       { key: "readingDate", label: "Date" },
       { key: "zoneId", label: "Zone" },
       { key: "iceDepth", label: "Ice Depth" }
+    ]
+  },
+  iceMaintenance: {
+    title: "Ice Maintenance Logs",
+    endpoint: "/api/IceMaintenance",
+    formPath: "/maintenance/ice",
+    idField: "iceMaintenanceId",
+    columns: [
+      { key: 'iceMaintenanceDate', label: 'Date' },
+      { key: 'edged', label: 'Edged' },
+      { key: 'chipped', label: 'Chipped' },
+      { key: 'crossCut', label: 'Cross Cut' },
+      { key: 'handFlood', label: 'Hand Flood' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'workerId', label: 'Worker ID' }
     ]
   },
   facilityHvacFilter: {

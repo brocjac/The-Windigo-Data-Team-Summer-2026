@@ -1,25 +1,84 @@
 import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../../components/FormCard'
-import {getIceMaintenance, addIceMaintenance} from '../../../data/api'
+import { iceMaintenance } from '../../../data/api'
+
+const initialForm = {
+  date: '',
+  Edged: 'No',
+  Chipped: 'No',
+  CrossCut: 'No',
+  HandFlood: 'No',
+  Notes: ''
+}
+
+const recordToForm = (reading) => ({
+  date: reading.iceMaintenanceDate?.slice(0, 10) ?? '',
+  Edged: reading.edged?.trim() ?? 'No',
+  Chipped: reading.chipped?.trim() ?? 'No',
+  CrossCut: reading.crossCut?.trim() ?? 'No',
+  HandFlood: reading.handFlood?.trim() ?? 'No',
+  Notes: reading.notes ?? ''
+})
 
 function IceMaintenanceForm() {
-  const [form, setForm] = useState({ date: '', Edged: 'No', Chipped: 'No', CrossCut: 'No', HandFlood: 'No', Notes: '' })
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEditing = Boolean(id)
+
+  const [form, setForm] = useState({ ...initialForm })
+  const [originalForm, setOriginalForm] = useState(null)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
-
-  const [readings, setReadings] = useState([])
+  const [loadedId, setLoadedId] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    getIceMaintenance()
-      .then((data) => {
-        console.log('Rink data:', data)
-        setReadings(data)
-      })
-    .catch((error) => {
-        console.error('Failed to retrieve rink readings:', error)
-      })
-  }, [])
+    setErrors({})
+    setStatus('')
+    setLoadedId(null)
+    setOriginalForm(null)
+    setForm({ ...initialForm })
+
+    if (!isEditing) {
+      setLoading(false)
+      return
+    }
+
+    let cancelled = false
+
+    const loadReading = async () => {
+      setLoading(true)
+
+      try {
+        const reading = await iceMaintenance.getById(id)
+        const mappedForm = recordToForm(reading)
+
+        if (cancelled) return
+
+        setForm(mappedForm)
+        setOriginalForm({ ...mappedForm })
+        setLoadedId(id)
+      }
+      catch (error) {
+        if (cancelled) return
+
+        console.error('Failed to load reading:', error)
+        setStatus('Failed to load reading.')
+      }
+      finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    loadReading()
+
+    return () => {
+      cancelled = true
+    }
+  }, [id, isEditing])
 
   const validate = () => {
     const nextErrors = {}
@@ -30,10 +89,18 @@ function IceMaintenanceForm() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (saving || loading) return
+    if (isEditing && loadedId !== id) return
+
     if (!validate()) {
       setStatus('Please correct the required fields.')
       return
     }
+
+    setSaving(true)
+    setStatus('')
+
     try {
       const newReading = {
         iceMaintenanceDate: form.date,
@@ -41,24 +108,38 @@ function IceMaintenanceForm() {
         chipped: form.Chipped,
         crossCut: form.CrossCut,
         handFlood: form.HandFlood,
-        notes: form.Notes.trim() === '' ? null : form.Notes.trim(),
+        notes: form.Notes.trim() || null
       }
 
-      const saveReading = await addIceMaintenance(newReading)
+      if (isEditing) {
+        await iceMaintenance.update(id, newReading)
 
-      setReadings((Current) => [
-        saveReading, ...Current
-      ])
-      setStatus('Reading saved successfully.')
+        setOriginalForm({ ...form })
+        setStatus('Reading updated successfully.')
+      }
+      else {
+        await iceMaintenance.add(newReading)
+
+        setStatus('Reading saved successfully.')
+      }
     }
     catch (error) {
       console.error('Failed to save reading:', error)
       setStatus('Failed to save reading.')
     }
+    finally {
+      setSaving(false)
+    }
   }
 
   const handleReset = () => {
-    setForm({ date: '', Edged: 'No', Chipped: 'No', CrossCut: 'No', HandFlood: 'No', Notes: '' })
+    if (isEditing && originalForm && loadedId === id) {
+      setForm({ ...originalForm })
+    }
+    else {
+      setForm({ ...initialForm })
+    }
+
     setErrors({})
     setStatus('Form reset.')
   }
@@ -68,10 +149,12 @@ function IceMaintenanceForm() {
       <div className="page__header">
         <div>
           <p className="eyebrow">Forms</p>
-          <h2>Rink Temperature Form</h2>
+          <h2>
+            {isEditing ? 'Edit Ice Maintenance' : 'Ice Maintenance Form'}
+          </h2>
         </div>
       </div>
-      <FormCard title="Track rink conditions" description="Log environmental conditions to maintain consistent ice quality.">
+      <FormCard title="Track ice maintenance" description="Log ice maintenance activities to maintain consistent ice quality.">
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>Date</span>
@@ -80,7 +163,7 @@ function IceMaintenanceForm() {
           </label>
           <label className='field'>
             <span>Edged</span>
-            <select value={form.Edged} onChange={(event) => setForm({...form, Edged: event.target.value})}>
+            <select value={form.Edged} onChange={(event) => setForm({ ...form, Edged: event.target.value })}>
               <option value='Yes'>Yes</option>
               <option value='No'>No</option>
               <option value='Corners'>Corners</option>
@@ -89,7 +172,7 @@ function IceMaintenanceForm() {
           </label>
           <label className='field'>
             <span>Chipped</span>
-            <select value={form.Chipped} onChange={(event) => setForm({...form, Chipped: event.target.value})}>
+            <select value={form.Chipped} onChange={(event) => setForm({ ...form, Chipped: event.target.value })}>
               <option value='Yes'>Yes</option>
               <option value='No'>No</option>
               <option value='Other'>Other</option>
@@ -97,7 +180,7 @@ function IceMaintenanceForm() {
           </label>
           <label className='field'>
             <span>Cross Cut</span>
-            <select value={form.CrossCut} onChange={(event) => setForm({...form, CrossCut: event.target.value})}>
+            <select value={form.CrossCut} onChange={(event) => setForm({ ...form, CrossCut: event.target.value })}>
               <option value='Yes'>Yes</option>
               <option value='No'>No</option>
               <option value='Other'>Other</option>
@@ -105,40 +188,47 @@ function IceMaintenanceForm() {
           </label>
           <label className='field'>
             <span>Hand Flood</span>
-            <select value={form.HandFlood} onChange={(event) => setForm({...form, HandFlood: event.target.value})}>
+            <select value={form.HandFlood} onChange={(event) => setForm({ ...form, HandFlood: event.target.value })}>
               <option value='Yes'>Yes</option>
               <option value='No'>No</option>
               <option value='Other'>Other</option>
             </select>
           </label>
           <label className='field'>
-              <span>Notes</span>
-              <textarea value={form.Notes} onChange={(event) => setForm({...form, Notes: event.target.value})}/>
+            <span>Notes</span>
+            <textarea value={form.Notes} onChange={(event) => setForm({ ...form, Notes: event.target.value })} />
           </label>
           {status && <p className={`status ${status.includes('success') ? 'status--success' : 'status--error'}`}>{status}</p>}
           <div className="form-actions">
-            <button className="button button--primary" type="submit"><FiSave /> Save</button>
-            <button className="button button--secondary" type="button" onClick={handleReset}><FiRotateCcw /> Reset</button>
-            <button className="button button--danger" type="button"><FiX /> Cancel</button>
+            <button
+              className="button button--primary"
+              type="submit"
+              disabled={saving || loading || (isEditing && loadedId !== id)}
+            >
+              <FiSave />
+              {saving ? 'Saving...' : isEditing ? 'Update' : 'Save'}
+            </button>
+
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={handleReset}
+              disabled={saving || loading}
+            >
+              <FiRotateCcw /> Reset
+            </button>
+
+            <button
+              className="button button--danger"
+              type="button"
+              onClick={() => navigate(-1)}
+              disabled={saving}
+            >
+              <FiX /> Cancel
+            </button>
           </div>
         </form>
       </FormCard>
-
-      {/* <section className="card">
-        <h3>Recent Readings</h3>
-        <div className="maintenance-list">
-          {readings.map((reading) => (
-            <div className="maintenance-item" key={reading.rinkTempHumidityId}>
-              <div><strong>{reading.rinkTempHumidityDate}</strong><p>Air {reading.temperature}°F • Ice ?????°F • Humidity {reading.humidity}%</p></div>
-              <span className="badge">Stable</span>
-            </div>
-          ))}
-          <div className="maintenance-item">
-            <div><strong>2026-01-28 • 06:00</strong><p>Air 20°F • Ice 18°F • Humidity 51%</p></div>
-            <span className="badge">Stable</span>
-          </div>
-        </div>
-      </section> */}
     </div>
   )
 }

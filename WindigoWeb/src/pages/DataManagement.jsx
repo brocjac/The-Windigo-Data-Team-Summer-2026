@@ -8,7 +8,8 @@ function DataManagement() {
     "iceDepth", 
     "facilityHvacFilter", 
     "rinkHvacFilter",
-    "glycolMachineForm"
+    "glycolMachineForm",
+    "iceMaintenance"
   );
 
   return (
@@ -24,7 +25,7 @@ function DataManagement() {
         value={selectedTable}
         onChange={(e) => setSelectedTable(e.target.value)}
       >
-        {/* Rink Readings */}
+        {/* Rink Readings and Maintenance */}
         <option value="rinkTemperature">
           Rink Temperature & Humidity
         </option>
@@ -32,6 +33,10 @@ function DataManagement() {
         <option value="iceDepth">
           Ice Depth Readings
         </option>
+        <option value="iceMaintenance">
+          Ice Maintenance
+        </option>
+
         {/* Maintenance */}
         <option value="facilityHvacFilter">
           Facility HVAC Filter
