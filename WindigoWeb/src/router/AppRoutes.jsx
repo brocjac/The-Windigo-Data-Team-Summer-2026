@@ -20,6 +20,7 @@ const FacilityHvacForm = lazy(() => import('../pages/BuildingInfo/forms/Facility
 const RinkHvacForm = lazy(() => import('../pages/BuildingInfo/forms/RinkDesHvacForm'))
 const GlycolMachineForm = lazy(() => import('../pages/BuildingInfo/forms/GlycolMachineForm'))
 const IceMaintenance = lazy(() => import('../pages/BuildingInfo/forms/IceMaintenanceForm'))
+const RinkMiscMaintenanceForm = lazy(() => import('../pages/BuildingInfo/forms/MiscRinkMaintenanceForm'))
 const RinkMaintenance = lazy(() => import('../pages/Maintenance/RinkMaintenance'))
 const ZamboniSchedule = lazy(() => import('../pages/Maintenance/ZamboniSchedule'))
 const ZamboniMaintenance = lazy(() => import('../pages/Maintenance/ZamboniMaintenance'))
@@ -79,6 +80,8 @@ function AppRoutes() {
             <Route path="/maintenance/hvac/rink-filter/:id" element={<RinkHvacForm />} />
             <Route path="/maintenance/ice" element={<IceMaintenance />} />
             <Route path="/maintenance/ice/:id" element={<IceMaintenance />} />
+            <Route path="/maintenance/rinkMiscMaintenance" element={<RinkMiscMaintenanceForm />}/>
+            <Route path="/maintenance/rinkMiscMaintenance/:id" element={<RinkMiscMaintenanceForm />}/>
             <Route path="/maintenance/rink" element={<RinkMaintenance />} />
             <Route path="/maintenance/zamboni/schedule" element={<ZamboniSchedule />} />
             <Route path="/maintenance/zamboni/maintenance" element={<ZamboniMaintenance />} />

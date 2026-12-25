@@ -9,7 +9,8 @@ function DataManagement() {
     "facilityHvacFilter", 
     "rinkHvacFilter",
     "glycolMachineForm",
-    "iceMaintenance"
+    "iceMaintenance",
+    "rinkMiscMaintenance"
   );
 
   return (
@@ -33,8 +34,13 @@ function DataManagement() {
         <option value="iceDepth">
           Ice Depth Readings
         </option>
+
         <option value="iceMaintenance">
           Ice Maintenance
+        </option>
+
+        <option value="rinkMiscMaintenance">
+          Miscellaneous Rink Maintenance
         </option>
 
         {/* Maintenance */}

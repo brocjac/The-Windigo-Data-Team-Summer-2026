@@ -36,6 +36,18 @@ const tableConfigs = {
       { key: 'workerId', label: 'Worker ID' }
     ]
   },
+  rinkMiscMaintenance: {
+    title: "Miscellaneous Rink Maintenance",
+    endpoint: '/api/RinkMiscMaintenance',
+    formPath: '/maintenance/rinkMiscMaintenance',
+    idField: 'rinkMiscMaintenanceId',
+    columns: [
+      { key: 'rinkMiscMaintenanceDate', label: 'Date' },
+      { key: 'task', label: 'Task' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'workerId', label: 'Worker ID' }
+    ]
+  },
   facilityHvacFilter: {
     title: "Facility HVAC Filter Replacements",
     endpoint: "/api/FacilityHvacFilter",
