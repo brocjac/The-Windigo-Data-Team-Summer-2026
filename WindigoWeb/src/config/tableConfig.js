@@ -48,6 +48,21 @@ const tableConfigs = {
       { key: 'workerId', label: 'Worker ID' }
     ]
   },
+  zamMaintenance: {
+    title: "Zam Maintenance",
+    endpoint: '/api/ZamMaintenance',
+    formPath: '/maintenance/zamboni/maintenance',
+    idField: 'zamMaintenanceId',
+    columns: [
+      { key: 'zamMaintenanceDate', label: 'Date' },
+      { key: 'zamboni', label: 'Zamboni' },
+      { key: 'maintenanceChecks', label: 'Maintenance Checks' },
+      { key: 'bladeInventory', label: 'Blade Inventory' },
+      { key: 'bladeWidth', label: 'Blade Width' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'workerId', label: 'Worker ID' }
+    ]
+  },
   facilityHvacFilter: {
     title: "Facility HVAC Filter Replacements",
     endpoint: "/api/FacilityHvacFilter",

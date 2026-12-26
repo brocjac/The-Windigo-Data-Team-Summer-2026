@@ -23,5 +23,5 @@ public partial class ZamMaintenance
 
     public virtual ICollection<ZamMaintenanceItem> ZamMaintenanceItems { get; set; } = new List<ZamMaintenanceItem>();
 
-    public virtual Zamboni? Zamboni { get; set; }
+    public virtual Zamboni? Zamboni { get; set; } = null!;
 }

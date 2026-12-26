@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-function DynamicTable({config, formType}){
+function DynamicTable({ config, formType }) {
   const navigate = useNavigate();
 
   const [records, setRecords] = useState([]);
@@ -39,6 +39,10 @@ function DynamicTable({config, formType}){
         }
 
         const data = await response.json();
+
+        console.log("API endpoint:", config.endpoint);
+        console.log("API response:", data);
+        console.log("Response status:", response.status);
 
         setRecords(data);
       } catch (error) {
@@ -104,72 +108,84 @@ function DynamicTable({config, formType}){
   }
 
   return (
-  <div className="page">
-    <div className="Page__header">
-      <h2>{config.title}</h2>
+    <div className="page">
+      <div className="Page__header">
+        <h2>{config.title}</h2>
 
-      <button onClick={handleAdd}>
-        + Add Record
-      </button>
-    </div>
+        <button onClick={handleAdd}>
+          + Add Record
+        </button>
+      </div>
 
-    {error && <p className="error">{error}</p>}
+      {error && <p className="error">{error}</p>}
 
-    {loading ? (
-      <p>Loading records...</p>
-    ) : (
-      <div className="table-container">
-        <table className="dynamic-table">
-          <thead>
-            <tr>
-              {config.columns.map((column) => (
-                <th key={column.key}>
-                  {column.label}
-                </th>
-              ))}
-
-              <th>Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {records.length === 0 ? (
+      {loading ? (
+        <p>Loading records...</p>
+      ) : (
+        <div className="table-container">
+          <table className="dynamic-table">
+            <thead>
               <tr>
-                <td colSpan={config.columns.length + 1}>
-                  No records found.
-                </td>
+                {config.columns.map((column) => (
+                  <th key={column.key}>
+                    {column.label}
+                  </th>
+                ))}
+
+                <th>Actions</th>
               </tr>
-            ) : (
-              records.map((record) => (
-                <tr key={record[config.idField]}>
-                  {config.columns.map((column) => (
-                    <td key={column.key}>
-                      {record[column.key] ?? "—"}
-                    </td>
-                  ))}
+            </thead>
 
-                  <td>
-                    <button
-                      onClick={() => handleEdit(record)}
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      onClick={() => handleDelete(record)}
-                    >
-                      Delete
-                    </button>
+            <tbody>
+              {records.length === 0 ? (
+                <tr>
+                  <td colSpan={config.columns.length + 1}>
+                    No records found.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </div>
-);
+              ) : (
+                records.map((record) => (
+                  <tr key={record[config.idField]}>
+                    {config.columns.map((column) => {
+                      const value = record[column.key];
+
+                      return (
+                        <td key={column.key}>
+                          {Array.isArray(value) ? (
+                            value.length > 0 ? (
+                              <ul className="table-cell-list">
+                                {value.map((item, index) => (
+                                  <li key={index}>{item}</li>
+                                ))}
+                              </ul>
+                            ) : "—"
+                          ) : value ?? "—"}
+                        </td>
+                      );
+                    })}
+
+                    <td>
+                      <button
+                        onClick={() => handleEdit(record)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(record)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default DynamicTable;
