@@ -1,3 +1,5 @@
+import { electricityStats } from "../data/api";
+
 const tableConfigs = {
   rinkTemperature: {
     title: "Ice Rink Temperature and Humidity",
@@ -7,7 +9,8 @@ const tableConfigs = {
     columns: [
       { key: "rinkTempHumidityDate", label: "Date" },
       { key: "temperature", label: "Temperature" },
-      { key: "humidity", label: "Humidity" }
+      { key: "humidity", label: "Humidity" },
+      { key: 'workerId', label: 'Worker ID' }
     ]
   },
   iceDepth: {
@@ -18,7 +21,8 @@ const tableConfigs = {
     columns: [
       { key: "readingDate", label: "Date" },
       { key: "zoneId", label: "Zone" },
-      { key: "iceDepth", label: "Ice Depth" }
+      { key: "iceDepth", label: "Ice Depth" },
+      { key: 'workerId', label: 'Worker ID' }
     ]
   },
   iceMaintenance: {
@@ -112,6 +116,33 @@ const tableConfigs = {
       { key: "afterMeasureLine", label: "After Measure Line" },
       { key: "gallonsAdded", label: "Gallons Added" },
       { key: "notes", label: "Notes" },
+      { key: "workerId", label: "Worker ID" }
+    ]
+  },
+  electricityStatsForm: {
+    title: "Electricity Stats",
+    endpoint: "/api/ElectricityStats",
+    formPath: "/billing/electricity",
+    idField: "electricityStatsId",
+    columns: [
+      { key: "electricityBillingDate", label: "Billing Date" },
+      { key: "electricityReadDate", label: "Read Date" },
+      { key: "electricityBillingDays", label: "Billing Days" },
+      { key: "onPeakEnergyCharges", label: "On-Peak Energy Charges ($)" },
+      { key: "offPeakEnergyCharges", label: "Off-Peak Energy Charges ($)" },
+      { key: "systemDemandCharges", label: "System Demand Charges ($)" },
+      { key: "customerDemandCharges", label: "Customer Demand Charges ($)" },
+      { key: "customerCharge", label: "Customer Charge ($)" },
+      { key: "otherCharges", label: "Other Charges ($)" },
+      { key: "taxCost", label: "Tax Cost ($)" },
+      { key: "summaryOfOtherCharges", label: "Summary of Other Charges ($)" },
+      { key: "previousBalanceAndAdjustmentsElectric", label: "Previous Balance and Adjustments ($)" },
+      { key: "onPeakEnergyUsageKWh", label: "On-Peak Energy Usage (kWh)" },
+      { key: "offPeakEnergyUsageKWh", label: "Off-Peak Energy Usage (kWh)" },
+      { key: "systemDemandKW", label: "System Demand (kW)" },
+      { key: "customerDemandKW", label: "Customer Demand (kW)" },
+      { key: "electricityHeatingDegreeDays", label: "Heating Degree Days" },
+      { key: "electricityCoolingDegreeDays", label: "Cooling Degree Days" },
       { key: "workerId", label: "Worker ID" }
     ]
   }

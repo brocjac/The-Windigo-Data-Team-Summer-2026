@@ -11,7 +11,8 @@ function DataManagement() {
     "glycolMachineForm",
     "iceMaintenance",
     "rinkMiscMaintenance",
-    "zamMaintenance"
+    "zamMaintenance",
+    "electricityStatsForm"
   );
 
   return (
@@ -60,6 +61,11 @@ function DataManagement() {
         <option value="glycolMachineForm">
           Glycol Machine Readings
         </option>
+
+        <option value="electricityStatsForm">
+          Electricity Stats
+        </option>
+
       </select>
 
       {tableConfigs[selectedTable] ? (

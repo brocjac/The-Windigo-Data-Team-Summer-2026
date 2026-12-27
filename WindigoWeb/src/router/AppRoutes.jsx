@@ -89,6 +89,7 @@ function AppRoutes() {
 
             <Route path="/billing/gas" element={<GasUsageForm />} />
             <Route path="/billing/electricity" element={<ElectricityUsageForm />} />
+            <Route path="/billing/electricity/:id" element={<ElectricityUsageForm />} />
 
             <Route path="/data-management" element={<DataManagement />} />
           </Route>
