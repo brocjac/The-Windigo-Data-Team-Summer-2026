@@ -3,17 +3,9 @@ import DynamicTable from "../components/DynamicTable";
 import { tableConfigs } from "../config/tableConfig";
 
 function DataManagement() {
-  const [selectedTable, setSelectedTable] = useState(
-    "rinkTemperature", 
-    "iceDepth", 
-    "facilityHvacFilter", 
-    "rinkHvacFilter",
-    "glycolMachineForm",
-    "iceMaintenance",
-    "rinkMiscMaintenance",
-    "zamMaintenance",
-    "electricityStatsForm"
-  );
+  const [selectedTable, setSelectedTable] = useState("rinkTemperature");
+
+  const config = tableConfigs[selectedTable];
 
   return (
     <div className="page">
@@ -28,49 +20,16 @@ function DataManagement() {
         value={selectedTable}
         onChange={(e) => setSelectedTable(e.target.value)}
       >
-        {/* Rink Readings and Maintenance */}
-        <option value="rinkTemperature">
-          Rink Temperature & Humidity
-        </option>
-
-        <option value="iceDepth">
-          Ice Depth Readings
-        </option>
-
-        <option value="iceMaintenance">
-          Ice Maintenance
-        </option>
-
-        <option value="rinkMiscMaintenance">
-          Miscellaneous Rink Maintenance
-        </option>
-
-        <option value="zamMaintenance">
-          Zamboni Maintenance
-        </option>
-
-        {/* Maintenance */}
-        <option value="facilityHvacFilter">
-          Facility HVAC Filter
-        </option>
-
-        <option value="rinkHvacFilter">
-          Des Rink HVAC Filter
-        </option>
-
-        <option value="glycolMachineForm">
-          Glycol Machine Readings
-        </option>
-
-        <option value="electricityStatsForm">
-          Electricity Stats
-        </option>
-
+        {Object.entries(tableConfigs).map(([key, config]) => (
+          <option key={key} value={key}>
+            {config.title}
+          </option>
+        ))}
       </select>
 
-      {tableConfigs[selectedTable] ? (
+      {config ? (
         <DynamicTable
-          config={tableConfigs[selectedTable]}
+          config={config}
           formType={selectedTable}
         />
       ) : (

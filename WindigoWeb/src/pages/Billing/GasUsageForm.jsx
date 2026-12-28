@@ -1,60 +1,170 @@
 import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../components/FormCard'
-import {getGasStats, addGasStats} from '../../data/api'
+import { gasStats } from '../../data/api'
+
+const initialForm = {
+  BillingDate: '',
+  ReadDate: '',
+  BillingDays: '',
+  CustomerCharge: '',
+  OtherCharges: '',
+  TaxCost: '',
+  SummaryOfOtherCharges: '',
+  PreviousBalanceAndAdjustments: '',
+  BaseGasCost: '',
+  PurchaseGasAdjustment: '',
+  DistributionCharge: '',
+  NaturalGasUsedTherms: '',
+  HeatingDegreeDays: '',
+  CoolingDegreeDays: ''
+}
+
+const recordToForm = (record) => ({
+  BillingDate: record.naturalGasBillingDate?.slice(0, 10) ?? '',
+  ReadDate: record.naturalGasReadDate?.slice(0, 10) ?? '',
+  BillingDays: record.naturalGasBillingDays ?? '',
+  CustomerCharge: record.customerCharge ?? '',
+  OtherCharges: record.otherGasCharges ?? '',
+  TaxCost: record.taxCost ?? '',
+  SummaryOfOtherCharges: record.summaryOfOtherCharges ?? '',
+  PreviousBalanceAndAdjustments: record.previousBalanceAndAdjustmentsGas ?? '',
+  BaseGasCost: record.baseGasCost ?? '',
+  PurchaseGasAdjustment: record.purchaseGasAdjustment ?? '',
+  DistributionCharge: record.distributionCharge ?? '',
+  NaturalGasUsedTherms: record.naturalGasUsedTherms ?? '',
+  HeatingDegreeDays: record.gasHeatingDegreeDays ?? '',
+  CoolingDegreeDays: record.gasCoolingDegreeDays ?? ''
+})
 
 function GasUsageForm() {
-  const [form, setForm] = useState({
-    BillingDate: '',
-    ReadDate: '',
-    BillingDays: '',
-    CustomerCharge: '',
-    OtherCharges: '',
-    TaxCost: '',
-    SummaryOfOtherCharges: '',
-    PreviousBalanceAndAdjustments: '',
-    BaseGasCost: '',
-    PurchaseGasAdjustment: '',
-    DistributionCharge: '',
-    NaturalGasUsedTherms: '',
-    HeatingDegreeDays: '',
-    CoolingDegreeDays: ''
-  })
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEditing = Boolean(id)
+
+  const [form, setForm] = useState({ ...initialForm })
+  const [originalForm, setOriginalForm] = useState(null)
+  const [loadedId, setLoadedId] = useState(null)
+
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
-
-  const [readings, setReadings] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    getGasStats()
-      .then((data) => {
-        console.log('Rink data:', data)
-        setReadings(data)
-      })
-    .catch((error) => {
-        console.error('Failed to retrieve rink readings:', error)
-      })
-  }, [])
+    let cancelled = false
+
+    setForm({ ...initialForm })
+    setOriginalForm(null)
+    setLoadedId(null)
+    setErrors({})
+    setStatus('')
+
+    if (!id) {
+      setLoading(false)
+      return
+    }
+
+    const loadReading = async () => {
+      setLoading(true)
+
+      try {
+        const record = await gasStats.getById(id)
+
+        if (cancelled) return
+
+        const mappedForm = recordToForm(record)
+
+        setForm(mappedForm)
+        setOriginalForm(mappedForm)
+        setLoadedId(id)
+
+      } catch (error) {
+        if (cancelled) return
+
+        console.error('Failed to load gas reading:', error)
+        setStatus('Failed to load gas reading.')
+
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadReading()
+
+    return () => {
+      cancelled = true
+    }
+  }, [id])
 
   const validate = () => {
     const nextErrors = {}
+
+    if (!form.BillingDate) {
+      nextErrors.BillingDate = 'Billing date is required.'
+    }
+
+    if (!form.ReadDate) {
+      nextErrors.ReadDate = 'Read date is required.'
+    }
+
+    const numericFields = Object.keys(initialForm).filter(
+      (field) =>
+        field !== 'BillingDate' &&
+        field !== 'ReadDate' &&
+        field !== 'SummaryOfOtherCharges'
+    )
+
+    numericFields.forEach((field) => {
+      if (
+        String(form[field]).trim() === '' ||
+        !Number.isFinite(Number(form[field]))
+      ) {
+        nextErrors[field] = 'Enter a valid number.'
+      }
+    })
+
+    if (
+      !Number.isInteger(Number(form.BillingDays)) ||
+      Number(form.BillingDays) <= 0
+    ) {
+      nextErrors.BillingDays = 'Enter valid billing days.'
+    }
+
     setErrors(nextErrors)
+
     return Object.keys(nextErrors).length === 0
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (saving || loading) return
+
+    if (isEditing && loadedId !== id) {
+      setStatus('Reading has not been loaded.')
+      return
+    }
+
     if (!validate()) {
       setStatus('Please correct the required fields.')
       return
     }
+
+    setSaving(true)
+    setStatus('')
+
     try {
       const newReading = {
         naturalGasBillingDate: form.BillingDate,
         naturalGasReadDate: form.ReadDate,
         naturalGasBillingDays: Number(form.BillingDays),
         otherGasCharges: Number(form.OtherCharges),
-        previousBalanceAndAdjustmentsGas: Number(form.PreviousBalanceAndAdjustments),
+        previousBalanceAndAdjustmentsGas:
+          Number(form.PreviousBalanceAndAdjustments),
         baseGasCost: Number(form.BaseGasCost),
         purchaseGasAdjustment: Number(form.PurchaseGasAdjustment),
         distributionCharge: Number(form.DistributionCharge),
@@ -65,36 +175,37 @@ function GasUsageForm() {
         gasCoolingDegreeDays: Number(form.CoolingDegreeDays)
       }
 
-      const saveReading = await addGasStats(newReading)
+      if (isEditing) {
+        await gasStats.update(id, newReading)
 
-      setReadings((Current) => [
-        saveReading, ...Current
-      ])
-      setStatus('Reading saved successfully.')
-    }
-    catch (error) {
-      console.error('Failed to save reading:', error)
+        setOriginalForm({ ...form })
+        setStatus('Reading updated successfully.')
+
+      } else {
+        await gasStats.add(newReading)
+
+        setForm({ ...initialForm })
+        setStatus('Reading saved successfully.')
+      }
+
+      setErrors({})
+
+    } catch (error) {
+      console.error('Failed to save gas reading:', error)
       setStatus('Failed to save reading.')
+
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleReset = () => {
-    setForm({
-      BillingDate: '', 
-      ReadDate: '', 
-      BillingDays: '', 
-      CustomerCharge: '', 
-      OtherCharges: '', 
-      TaxCost: '', 
-      SummaryOfOtherCharges: '', 
-      PreviousBalanceAndAdjustments: '', 
-      BaseGasCost: '',
-      PurchaseGasAdjustment: '',
-      DistributionCharge: '',
-      NaturalGasUsedTherms: '', 
-      HeatingDegreeDays: '', 
-      CoolingDegreeDays: '' 
-    })
+    if (isEditing && originalForm && loadedId === id) {
+      setForm({ ...originalForm })
+    } else {
+      setForm({ ...initialForm })
+    }
+
     setErrors({})
     setStatus('Form reset.')
   }
@@ -104,10 +215,12 @@ function GasUsageForm() {
       <div className="page__header">
         <div>
           <p className="eyebrow">Billing</p>
-          <h2>Gas Usage Form</h2>
+          <h2>
+            {isEditing ? 'Edit Gas Usage' : 'Gas Usage Form'}
+          </h2>
         </div>
       </div>
-      <FormCard title="Gas usage entry" description="Record new monthly gas consumption for the facility.">
+      <FormCard title={isEditing ? 'Edit gas usage' : 'Gas usage entry'} description="Record new monthly gas consumption for the facility.">
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>Billing Date</span>
@@ -167,9 +280,36 @@ function GasUsageForm() {
           </label>
           {status && <p className="status status--success">{status}</p>}
           <div className="form-actions">
-            <button className="button button--primary" type="submit"><FiSave /> Save</button>
-            <button className="button button--secondary" type="button" onClick={handleReset}><FiRotateCcw /> Reset</button>
-            <button className="button button--danger" type="button"><FiX /> Cancel</button>
+            <button
+              className="button button--primary"
+              type="submit"
+              disabled={
+                saving ||
+                loading ||
+                (isEditing && loadedId !== id)
+              }
+            >
+              <FiSave />
+              {saving ? 'Saving...' : isEditing ? 'Update' : 'Save'}
+            </button>
+
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={handleReset}
+              disabled={saving || loading}
+            >
+              <FiRotateCcw /> Reset
+            </button>
+
+            <button
+              className="button button--danger"
+              type="button"
+              onClick={() => navigate(-1)}
+              disabled={saving}
+            >
+              <FiX /> Cancel
+            </button>
           </div>
         </form>
       </FormCard>

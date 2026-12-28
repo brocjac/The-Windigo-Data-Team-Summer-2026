@@ -1,4 +1,4 @@
-import { electricityStats } from "../data/api";
+import { electricityStats, gasStats } from "../data/api";
 
 const tableConfigs = {
   rinkTemperature: {
@@ -143,6 +143,28 @@ const tableConfigs = {
       { key: "customerDemandKW", label: "Customer Demand (kW)" },
       { key: "electricityHeatingDegreeDays", label: "Heating Degree Days" },
       { key: "electricityCoolingDegreeDays", label: "Cooling Degree Days" },
+      { key: "workerId", label: "Worker ID" }
+    ]
+  },
+  gasStatsForm: {
+    title: "Natural Gas Usage",
+    endpoint: "/api/NaturalGasStats",
+    formPath: "/billing/gas",
+    idField: "naturalGasStatsId",
+    columns: [
+      { key: "naturalGasBillingDate", label: "Billing Date" },
+      { key: "naturalGasReadDate", label: "Read Date" },
+      { key: "naturalGasBillingDays", label: "Billing Days" },
+      { key: "baseGasCost", label: "Base Gas Cost ($)" },
+      { key: "purchaseGasAdjustment", label: "Purchase Gas Adjustment ($)" },
+      { key: "distributionCharge", label: "Distribution Charge ($)" },
+      { key: "customerCharge", label: "Customer Charge ($)" },
+      { key: "otherGasCharges", label: "Other Gas Charges ($)" },
+      { key: "taxCost", label: "Tax Cost ($)" },
+      { key: "previousBalanceAndAdjustmentsGas", label: "Previous Balance and Adjustments ($)" },
+      { key: "naturalGasUsedTherms", label: "Natural Gas Usage (Therms)" },
+      { key: "gasHeatingDegreeDays", label: "Heating Degree Days" },
+      { key: "gasCoolingDegreeDays", label: "Cooling Degree Days" },
       { key: "workerId", label: "Worker ID" }
     ]
   }
