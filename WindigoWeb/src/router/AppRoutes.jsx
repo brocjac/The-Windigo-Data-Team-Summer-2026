@@ -84,6 +84,7 @@ function AppRoutes() {
             <Route path="/maintenance/rinkMiscMaintenance/:id" element={<RinkMiscMaintenanceForm />}/>
             <Route path="/maintenance/rink" element={<RinkMaintenance />} />
             <Route path="/maintenance/zamboni/schedule" element={<ZamboniSchedule />} />
+            <Route path="/maintenance/zamboni/schedule/:id" element={<ZamboniSchedule />} />
             <Route path="/maintenance/zamboni/maintenance" element={<ZamboniMaintenance />} />
             <Route path="/maintenance/zamboni/maintenance/:id" element={<ZamboniMaintenance />} />
 

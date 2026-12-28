@@ -1,4 +1,4 @@
-import { electricityStats, gasStats } from "../data/api";
+import { electricityStats, gasStats, zamSchedule } from "../data/api";
 
 const tableConfigs = {
   rinkTemperature: {
@@ -63,6 +63,18 @@ const tableConfigs = {
       { key: 'maintenanceChecks', label: 'Maintenance Checks' },
       { key: 'bladeInventory', label: 'Blade Inventory' },
       { key: 'bladeWidth', label: 'Blade Width' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'workerId', label: 'Worker ID' }
+    ]
+  },
+  zamSchedule: {
+    title: "Zam Schedule",
+    endpoint: "/api/ZamSchedule",
+    formPath: "/maintenance/zamboni/schedule",
+    idField: "zamScheduleId",
+    columns: [
+      { key: 'zamScheduleDate', label: 'Date' },
+      { key: 'zamboniName', label: 'Zamboni' },
       { key: 'notes', label: 'Notes' },
       { key: 'workerId', label: 'Worker ID' }
     ]
