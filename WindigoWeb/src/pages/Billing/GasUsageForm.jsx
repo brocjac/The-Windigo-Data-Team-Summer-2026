@@ -11,7 +11,6 @@ const initialForm = {
   CustomerCharge: '',
   OtherCharges: '',
   TaxCost: '',
-  SummaryOfOtherCharges: '',
   PreviousBalanceAndAdjustments: '',
   BaseGasCost: '',
   PurchaseGasAdjustment: '',
@@ -28,7 +27,6 @@ const recordToForm = (record) => ({
   CustomerCharge: record.customerCharge ?? '',
   OtherCharges: record.otherGasCharges ?? '',
   TaxCost: record.taxCost ?? '',
-  SummaryOfOtherCharges: record.summaryOfOtherCharges ?? '',
   PreviousBalanceAndAdjustments: record.previousBalanceAndAdjustmentsGas ?? '',
   BaseGasCost: record.baseGasCost ?? '',
   PurchaseGasAdjustment: record.purchaseGasAdjustment ?? '',
@@ -163,8 +161,7 @@ function GasUsageForm() {
         naturalGasReadDate: form.ReadDate,
         naturalGasBillingDays: Number(form.BillingDays),
         otherGasCharges: Number(form.OtherCharges),
-        previousBalanceAndAdjustmentsGas:
-          Number(form.PreviousBalanceAndAdjustments),
+        previousBalanceAndAdjustmentsGas: Number(form.PreviousBalanceAndAdjustments),
         baseGasCost: Number(form.BaseGasCost),
         purchaseGasAdjustment: Number(form.PurchaseGasAdjustment),
         distributionCharge: Number(form.DistributionCharge),
@@ -245,10 +242,6 @@ function GasUsageForm() {
           <label className="field">
             <span>Tax Cost</span>
             <input type='Number' value={form.TaxCost} onChange={(event) => setForm({ ...form, TaxCost: event.target.value })} />
-          </label>
-          <label className="field">
-            <span>Summary Of Other Charges</span>
-            <input type='Number' value={form.SummaryOfOtherCharges} onChange={(event) => setForm({ ...form, SummaryOfOtherCharges: event.target.value })} />
           </label>
           <label className="field">
             <span>Previous Balance And Adjustments</span>
