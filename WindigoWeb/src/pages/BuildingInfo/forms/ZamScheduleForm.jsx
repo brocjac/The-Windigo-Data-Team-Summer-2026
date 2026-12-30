@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../../components/FormCard'
 import {
-  getZambonis,
+  zambonis as zambonisApi,
   zamSchedule
 } from '../../../data/api'
 
@@ -40,7 +40,7 @@ function ZamScheduleForm() {
 
     const loadZambonis = async () => {
       try {
-        const data = await getZambonis()
+        const data = await zambonisApi.getAll()
 
         if (!cancelled) {
           setZambonis(data)

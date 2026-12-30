@@ -3,9 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { FiSave, FiRotateCcw, FiX } from 'react-icons/fi'
 import FormCard from '../../../components/FormCard'
 import {
-  getZambonis,
-  getMaintenanceCategory,
-  getMaintenanceChecks,
+  zambonis as zambonisApi,
+  maintenanceCategory,
+  maintenanceChecks,
   zamMaintenance
 } from '../../../data/api'
 
@@ -78,9 +78,9 @@ function ZamMaintenanceForm() {
           checkData,
           maintenanceData
         ] = await Promise.all([
-          getZambonis(),
-          getMaintenanceCategory(),
-          getMaintenanceChecks(),
+          zambonisApi.getAll(),
+          maintenanceCategory.getAll(),
+          maintenanceChecks.getAll(),
           isEditing
             ? zamMaintenance.getById(id)
             : Promise.resolve(null)
@@ -335,25 +335,36 @@ function ZamMaintenanceForm() {
           </label>
           {form.zambonis.map((zam, index) => (
             <div className='groupField' key={index}>
-              <h3>Zamboni {index + 1}</h3>
+              <h3>
+                {zambonis.find(
+                  (item) =>
+                    String(item.zamboniId) === String(zam.zamboniId)
+                )?.zamboni1 ?? `Zamboni ${index + 1}`}
+              </h3>
               {/* Zambonis */}
               <label className="field">
                 <span>Zamboni</span>
-                <select id='zamboniId' name='zamboniId' value={zam.zamboniId} onChange={(event) => {
-                  const value = event.target.value
 
-                  setForm((current) => ({
-                    ...current,
-                    zambonis: current.zambonis.map((item, i) =>
-                      i === index ? { ...item, zamboniId: value } : item
-                    )
-                  }))
-                }}>
-                  <option value=''>Select Zamboni</option>
-                  {zambonis.map((zam) => (
-                    <option key={zam.zamboniId} value={zam.zamboniId}>{zam.zamboni1}</option>
+                <select
+                  id={`zamboniId-${index}`}
+                  name="zamboniId"
+                  value={zam.zamboniId}
+                  onChange={(event) =>
+                    updateZamboni(index, 'zamboniId', event.target.value)
+                  }
+                >
+                  <option value="">Select Zamboni</option>
+
+                  {zambonis.map((item) => (
+                    <option
+                      key={item.zamboniId}
+                      value={item.zamboniId}
+                    >
+                      {item.zamboni1}
+                    </option>
                   ))}
                 </select>
+
                 {errors[`zamboni-${index}`] && (
                   <small>{errors[`zamboni-${index}`]}</small>
                 )}
